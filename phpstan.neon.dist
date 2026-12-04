@@ -3,11 +3,16 @@ parameters:
   paths:
     - src
     - i18n-command.php
+    - tests
+  excludePaths:
+    - tests/data
+    - tests/phpstan/scan-files.php
   scanDirectories:
     - vendor/wp-cli/wp-cli/php
   scanFiles:
     - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
     - tests/phpstan/scan-files.php
+    - vendor/wp-cli/wp-cli-tests/tests/includes/TestCase.php
 
   treatPhpDocTypesAsCertain: false
 

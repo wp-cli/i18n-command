@@ -5,7 +5,7 @@ namespace WP_CLI\I18n\Tests;
 
 use WP_CLI\I18n\MakeJsonCommand;
 use WP_CLI\Tests\TestCase;
-use WP_CLI\Utils;
+use WP_CLI\Path;
 
 class MakeJsonMapTest extends TestCase {
 	/** @var string A path files are located */
@@ -22,30 +22,31 @@ class MakeJsonMapTest extends TestCase {
 		 * PHP5.4 cannot set property with __DIR__ constant.
 		 * Shamelessly stolen from @see IterableCodeExtractorTest.php
 		 */
-		self::$base = Utils\normalize_path( __DIR__ ) . '/data/';
+		self::$base = Path::normalize( __DIR__ ) . '/data/';
 
 		self::$obj       = new MakeJsonCommand();
 		$reflection      = new \ReflectionClass( get_class( self::$obj ) );
 		self::$build_map = $reflection->getMethod( 'build_map' );
 		if ( PHP_VERSION_ID < 80100 ) {
+			// @phpstan-ignore method.deprecated
 			self::$build_map->setAccessible( true );
 		}
 	}
 
-	public function test_no_map() {
+	public function test_no_map(): void {
 		$result   = self::$build_map->invoke( self::$obj, false );
 		$expected = null;
 		$this->assertEquals( $expected, $result );
 	}
 
-	public function test_invalid_map() {
+	public function test_invalid_map(): void {
 		$maps     = self::$base . 'maps/invalid.json';
 		$result   = self::$build_map->invoke( self::$obj, $maps );
 		$expected = [];
 		$this->assertEquals( $expected, $result );
 	}
 
-	public function test_basic_map() {
+	public function test_basic_map(): void {
 		$maps     = self::$base . 'maps/basic.json';
 		$result   = self::$build_map->invoke( self::$obj, $maps );
 		$expected = [
@@ -55,7 +56,7 @@ class MakeJsonMapTest extends TestCase {
 		$this->assertEquals( $expected, $result );
 	}
 
-	public function test_mixed_map() {
+	public function test_mixed_map(): void {
 		$maps     = self::$base . 'maps/mixed.json';
 		$result   = self::$build_map->invoke( self::$obj, $maps );
 		$expected = [
@@ -65,7 +66,7 @@ class MakeJsonMapTest extends TestCase {
 		$this->assertEquals( $expected, $result );
 	}
 
-	public function test_other_map() {
+	public function test_other_map(): void {
 		$maps     = self::$base . 'maps/other.json';
 		$result   = self::$build_map->invoke( self::$obj, $maps );
 		$expected = [
@@ -75,7 +76,7 @@ class MakeJsonMapTest extends TestCase {
 		$this->assertEquals( $expected, $result );
 	}
 
-	public function test_invalid_values_map() {
+	public function test_invalid_values_map(): void {
 		$maps     = self::$base . 'maps/invalid_values.json';
 		$result   = self::$build_map->invoke( self::$obj, $maps );
 		$expected = [
@@ -86,7 +87,7 @@ class MakeJsonMapTest extends TestCase {
 		$this->assertEquals( $expected, $result );
 	}
 
-	public function test_merge_map() {
+	public function test_merge_map(): void {
 		$maps     = [ self::$base . 'maps/basic.json', self::$base . 'maps/mixed.json' ];
 		$result   = self::$build_map->invoke( self::$obj, $maps );
 		$expected = [
@@ -98,7 +99,7 @@ class MakeJsonMapTest extends TestCase {
 		$this->assertEquals( $expected, $result );
 	}
 
-	public function test_merge_same_map() {
+	public function test_merge_same_map(): void {
 		$maps     = [ self::$base . 'maps/basic.json', self::$base . 'maps/mixed.json', self::$base . 'maps/other.json' ];
 		$result   = self::$build_map->invoke( self::$obj, $maps );
 		$expected = [
@@ -109,7 +110,7 @@ class MakeJsonMapTest extends TestCase {
 		$this->assertEquals( $expected, $result );
 	}
 
-	public function test_merge_invalid_values_map() {
+	public function test_merge_invalid_values_map(): void {
 		// merge both ways
 		$maps     = [ self::$base . 'maps/basic.json', self::$base . 'maps/invalid_values.json' ];
 		$result   = self::$build_map->invoke( self::$obj, $maps );

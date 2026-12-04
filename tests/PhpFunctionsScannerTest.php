@@ -10,7 +10,7 @@ use WP_CLI\Tests\TestCase;
 
 class PhpFunctionsScannerTest extends TestCase {
 
-	public function test_finds_functions_with_arguments_and_comments() {
+	public function test_finds_functions_with_arguments_and_comments(): void {
 		$code = <<<'PHP'
 <?php
 /* translators: %s: Name */
@@ -39,7 +39,7 @@ PHP;
 		);
 	}
 
-	public function test_recovers_from_syntax_errors() {
+	public function test_recovers_from_syntax_errors(): void {
 		$code = <<<'PHP'
 <?php
 __( 'Before', 'foo' );
@@ -57,7 +57,7 @@ PHP;
 		$this->assertSame( [ 'Before', 'After' ], $strings );
 	}
 
-	public function test_joins_lines_of_multiline_comments() {
+	public function test_joins_lines_of_multiline_comments(): void {
 		$code = <<<'PHP'
 <?php
 /*
@@ -76,7 +76,7 @@ PHP;
 		$this->assertSame( [ 'translators: %s: Name of the person.' ], $translation->getExtractedComments()->toArray() );
 	}
 
-	public function test_extracts_strings_for_text_domain() {
+	public function test_extracts_strings_for_text_domain(): void {
 		$code = <<<'PHP'
 <?php
 // translators: %d: Number of items.

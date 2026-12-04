@@ -29,7 +29,7 @@ class BladeGettextExtractorTest extends TestCase {
 		return $translations;
 	}
 
-	public function test_extracts_bound_prop_with_translation_function() {
+	public function test_extracts_bound_prop_with_translation_function(): void {
 		$translations = $this->extract(
 			'<x-alert :message="__(\'Hello\', \'foo-theme\')" />'
 		);
@@ -37,7 +37,7 @@ class BladeGettextExtractorTest extends TestCase {
 		$this->assertNotNull( $translations->find( null, 'Hello' ) );
 	}
 
-	public function test_extracts_multiple_bound_props() {
+	public function test_extracts_multiple_bound_props(): void {
 		$translations = $this->extract(
 			'<x-no-results :title="__(\'Not found\', \'foo-theme\')" :subtitle="__(\'Try again\', \'foo-theme\')" />'
 		);
@@ -46,7 +46,7 @@ class BladeGettextExtractorTest extends TestCase {
 		$this->assertNotNull( $translations->find( null, 'Try again' ) );
 	}
 
-	public function test_extracts_bound_props_from_multiline_component_tag() {
+	public function test_extracts_bound_props_from_multiline_component_tag(): void {
 		$blade = <<<'BLADE'
 <x-no-results
     :title="__('Page not found', 'foo-theme')"
@@ -60,7 +60,7 @@ BLADE;
 		$this->assertNotNull( $translations->find( null, 'Please try again' ) );
 	}
 
-	public function test_extracts_bound_props_from_open_component_tag() {
+	public function test_extracts_bound_props_from_open_component_tag(): void {
 		$blade = <<<'BLADE'
 <x-alert :message="__('Warning message', 'foo-theme')">
     {!! __('Content inside', 'foo-theme') !!}
@@ -73,7 +73,7 @@ BLADE;
 		$this->assertNotNull( $translations->find( null, 'Content inside' ) );
 	}
 
-	public function test_ignores_static_props() {
+	public function test_ignores_static_props(): void {
 		$translations = $this->extract(
 			'<x-alert type="warning" :message="__(\'Hello\', \'foo-theme\')" />'
 		);
@@ -82,7 +82,7 @@ BLADE;
 		$this->assertNull( $translations->find( null, 'warning' ) );
 	}
 
-	public function test_does_not_match_non_component_html() {
+	public function test_does_not_match_non_component_html(): void {
 		$translations = $this->extract(
 			'<a href="https://example.com">{{ __(\'Link text\', \'foo-theme\') }}</a>'
 		);
@@ -92,7 +92,7 @@ BLADE;
 		$this->assertCount( 1, $translations );
 	}
 
-	public function test_extracts_context_function_in_prop() {
+	public function test_extracts_context_function_in_prop(): void {
 		$translations = $this->extract(
 			'<x-button :label="_x(\'Read\', \'verb\', \'foo-theme\')" />'
 		);
@@ -101,7 +101,7 @@ BLADE;
 		$this->assertNotNull( $translation );
 	}
 
-	public function test_extracts_esc_functions_in_props() {
+	public function test_extracts_esc_functions_in_props(): void {
 		$blade = <<<'BLADE'
 <x-field
     :label="esc_html__('Username', 'foo-theme')"
@@ -115,7 +115,7 @@ BLADE;
 		$this->assertNotNull( $translations->find( null, 'Enter username' ) );
 	}
 
-	public function test_extracts_single_quoted_bound_props() {
+	public function test_extracts_single_quoted_bound_props(): void {
 		$translations = $this->extract(
 			"<x-alert :message='__(\"Single quoted\", \"foo-theme\")' />"
 		);
@@ -123,7 +123,7 @@ BLADE;
 		$this->assertNotNull( $translations->find( null, 'Single quoted' ) );
 	}
 
-	public function test_existing_blade_extraction_still_works() {
+	public function test_existing_blade_extraction_still_works(): void {
 		$blade = <<<'BLADE'
 @php
     __('PHP block string', 'foo-theme');

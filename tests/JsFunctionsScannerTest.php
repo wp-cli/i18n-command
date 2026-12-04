@@ -23,7 +23,7 @@ class JsFunctionsScannerTest extends TestCase {
 		return $translations;
 	}
 
-	public function test_does_not_extract_anything_without_functions() {
+	public function test_does_not_extract_anything_without_functions(): void {
 		$translations = $this->extract(
 			"__( 'Hello', 'foo-plugin' );",
 			[ 'functions' => [] ]
@@ -32,7 +32,7 @@ class JsFunctionsScannerTest extends TestCase {
 		$this->assertCount( 0, $translations );
 	}
 
-	public function test_ignores_comments_if_comment_extraction_is_disabled() {
+	public function test_ignores_comments_if_comment_extraction_is_disabled(): void {
 		$translations = $this->extract(
 			"// translators: A comment.\n__( 'Hello', 'foo-plugin' );",
 			[ 'extractComments' => false ]
@@ -43,7 +43,7 @@ class JsFunctionsScannerTest extends TestCase {
 		$this->assertSame( [], $translation->getExtractedComments()->toArray() );
 	}
 
-	public function test_extracts_all_comments_with_empty_prefix() {
+	public function test_extracts_all_comments_with_empty_prefix(): void {
 		$translations = $this->extract(
 			"// Any comment.\n__( 'Hello', 'foo-plugin' );",
 			[ 'extractComments' => '' ]
@@ -54,7 +54,7 @@ class JsFunctionsScannerTest extends TestCase {
 		$this->assertSame( [ 'Any comment.' ], $translation->getExtractedComments()->toArray() );
 	}
 
-	public function test_extracts_translator_comments_with_prefix() {
+	public function test_extracts_translator_comments_with_prefix(): void {
 		$translations = $this->extract(
 			"// translators: A comment.\n__( 'Hello', 'foo-plugin' );",
 			[ 'extractComments' => [ 'translators', 'Translators' ] ]
@@ -65,7 +65,7 @@ class JsFunctionsScannerTest extends TestCase {
 		$this->assertSame( [ 'translators: A comment.' ], $translation->getExtractedComments()->toArray() );
 	}
 
-	public function test_extracts_calls_with_unicode_escaped_names() {
+	public function test_extracts_calls_with_unicode_escaped_names(): void {
 		$translations = $this->extract(
 			"\\u005f\\u005f( 'Escaped', 'foo-plugin' );\n_\\u{78}( 'Braced', 'context', 'foo-plugin' );"
 		);
@@ -74,7 +74,7 @@ class JsFunctionsScannerTest extends TestCase {
 		$this->assertNotNull( $translations->find( 'context', 'Braced' ) );
 	}
 
-	public function test_skips_code_with_unrelated_unicode_escapes() {
+	public function test_skips_code_with_unrelated_unicode_escapes(): void {
 		$translations = $this->extract( "var s = '\\u005fa'; var t = '\\u00e9';" );
 
 		$this->assertCount( 0, $translations );

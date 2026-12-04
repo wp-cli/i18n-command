@@ -6,7 +6,7 @@ use WP_CLI\I18n\FileDataExtractor;
 use WP_CLI\Tests\TestCase;
 
 class FileDataExtractorTest extends TestCase {
-	public function test_extracts_headers_with_line_numbers() {
+	public function test_extracts_headers_with_line_numbers(): void {
 		$text = <<<'TEXT'
 <?php
 /**
@@ -38,7 +38,7 @@ TEXT;
 		$this->assertEquals( 5, $headers['Version']['line'] );
 	}
 
-	public function test_line_numbers_with_different_line_endings() {
+	public function test_line_numbers_with_different_line_endings(): void {
 		// Test with different line positions
 		$text = "<?php\n\n\n/**\n * Plugin Name: Test Plugin\n * Description: Description here\n */";
 
@@ -57,7 +57,7 @@ TEXT;
 		$this->assertEquals( 6, $headers['Description']['line'] );
 	}
 
-	public function test_empty_headers_with_line_numbers() {
+	public function test_empty_headers_with_line_numbers(): void {
 		$text = '<?php // No headers here';
 
 		$headers = FileDataExtractor::get_file_data_from_string(
@@ -72,7 +72,7 @@ TEXT;
 		$this->assertEquals( 0, $headers['Plugin Name']['line'] );
 	}
 
-	public function test_theme_headers_with_line_numbers() {
+	public function test_theme_headers_with_line_numbers(): void {
 		$text = <<<'TEXT'
 /*
 Theme Name: My Theme
@@ -105,7 +105,7 @@ TEXT;
 		$this->assertEquals( 5, $headers['Version']['line'] );
 	}
 
-	public function test_header_with_trailing_comment() {
+	public function test_header_with_trailing_comment(): void {
 		$text = <<<'TEXT'
 <?php
 /**

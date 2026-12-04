@@ -28,6 +28,7 @@ class MakeJsonMapTest extends TestCase {
 		$reflection      = new \ReflectionClass( get_class( self::$obj ) );
 		self::$build_map = $reflection->getMethod( 'build_map' );
 		if ( PHP_VERSION_ID < 80100 ) {
+			// @phpstan-ignore method.deprecated
 			self::$build_map->setAccessible( true );
 		}
 	}

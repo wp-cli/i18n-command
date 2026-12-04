@@ -23,10 +23,12 @@ class IterableCodeExtractorTest extends TestCase {
 
 		$property = new \ReflectionProperty( TestIterableCodeExtractor::class, 'dir' );
 		if ( PHP_VERSION_ID < 80100 ) {
+			// @phpstan-ignore method.deprecated
 			$property->setAccessible( true );
 		}
 		$property->setValue( null, self::$base );
 		if ( PHP_VERSION_ID < 80100 ) {
+			// @phpstan-ignore method.deprecated
 			$property->setAccessible( false );
 		}
 	}
@@ -222,6 +224,7 @@ class IterableCodeExtractorTest extends TestCase {
 		$class  = new \ReflectionClass( $class_name );
 		$method = $class->getMethod( $method_name );
 		if ( PHP_VERSION_ID < 80100 ) {
+			// @phpstan-ignore method.deprecated
 			$method->setAccessible( true );
 		}
 		return $method;

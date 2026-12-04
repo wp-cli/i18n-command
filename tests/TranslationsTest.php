@@ -24,13 +24,16 @@ class TranslationsTest extends TestCase {
 	}
 
 	public function tear_down() {
-		array_map( 'unlink', (array) glob( $this->dir . '/*' ) );
+		$files = glob( $this->dir . '/*' );
+		if ( false !== $files ) {
+			array_map( 'unlink', $files );
+		}
 		rmdir( $this->dir );
 
 		parent::tear_down();
 	}
 
-	public function test_loads_strings_and_translations_that_are_zero() {
+	public function test_loads_strings_and_translations_that_are_zero(): void {
 		file_put_contents(
 			"$this->dir/de_DE.po",
 			<<<'PO'
@@ -59,7 +62,7 @@ PO
 		$this->assertSame( '0', $translation->getTranslation() );
 	}
 
-	public function test_loads_multiple_files_into_one_set() {
+	public function test_loads_multiple_files_into_one_set(): void {
 		file_put_contents( "$this->dir/a.pot", "#: a.php:1\nmsgid \"Hello\"\nmsgstr \"\"\n" );
 		file_put_contents( "$this->dir/b.pot", "#: b.php:1\nmsgid \"Hello\"\nmsgstr \"\"\n\nmsgid \"World\"\nmsgstr \"\"\n" );
 
@@ -78,7 +81,7 @@ PO
 		);
 	}
 
-	public function test_merges_duplicate_entries() {
+	public function test_merges_duplicate_entries(): void {
 		$translations = Translations::fromPoString(
 			<<<'PO'
 msgid ""
@@ -116,7 +119,7 @@ PO
 		);
 	}
 
-	public function test_merges_duplicate_entries_separated_by_empty_comment() {
+	public function test_merges_duplicate_entries_separated_by_empty_comment(): void {
 		$translations = Translations::fromPoString(
 			<<<'PO'
 msgid ""
@@ -148,13 +151,13 @@ PO
 		);
 	}
 
-	public function test_throws_for_files_that_cannot_be_read() {
+	public function test_throws_for_files_that_cannot_be_read(): void {
 		$this->expectException( RuntimeException::class );
 
 		Translations::fromPoFiles( "$this->dir/missing.po" );
 	}
 
-	public function test_keeps_file_comments_and_flags() {
+	public function test_keeps_file_comments_and_flags(): void {
 		file_put_contents(
 			"$this->dir/de_DE.po",
 			<<<'PO'
@@ -182,7 +185,7 @@ PO
 		$this->assertStringStartsWith( "# Copyright (C) 2026 Foo Plugin\n#\n#, fuzzy\nmsgid \"\"\n", $result );
 	}
 
-	public function test_insert_returns_existing_translation() {
+	public function test_insert_returns_existing_translation(): void {
 		$translations = Translations::create();
 
 		$first = $translations->insert( 'context', 'Hello' );
@@ -197,7 +200,7 @@ PO
 		$this->assertSame( [ [ 'a.php', 1 ] ], Translations::getReferenceList( $first ) );
 	}
 
-	public function test_translations_have_default_headers() {
+	public function test_translations_have_default_headers(): void {
 		$translations = Translations::create( 'foo-plugin' );
 
 		$this->assertSame(
@@ -218,7 +221,7 @@ PO
 		);
 	}
 
-	public function test_mo_file_includes_headers_and_translations_that_are_zero() {
+	public function test_mo_file_includes_headers_and_translations_that_are_zero(): void {
 		$translations = Translations::create();
 		$translations->getHeaders()->set( 'Plural-Forms', 'nplurals=2; plural=(n != 1);' );
 

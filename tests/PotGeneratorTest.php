@@ -7,7 +7,7 @@ use WP_CLI\I18n\Translations;
 use WP_CLI\Tests\TestCase;
 
 class PotGeneratorTest extends TestCase {
-	public function test_adds_correct_amount_of_plural_strings() {
+	public function test_adds_correct_amount_of_plural_strings(): void {
 		$translations = Translations::create();
 
 		$translations->insert( null, '%d cat', '%d cats' );

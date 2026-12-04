@@ -59,6 +59,7 @@
 	<rule ref="WordPress.NamingConventions.ValidFunctionName.MethodNameInvalid">
 		<exclude-pattern>*/src/*(Extractor|Generator|Scanner)\.php$</exclude-pattern>
 		<exclude-pattern>*/src/ParsedComment\.php$</exclude-pattern>
+		<exclude-pattern>*/tests/includes/TestIterableCodeExtractor\.php$</exclude-pattern>
 	</rule>
 
 	<!-- Whitelist property name for a a JSON-decoded object. -->

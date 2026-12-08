@@ -1128,4 +1128,102 @@ Feature: Split PO files into JSON files.
     And the foo-plugin/another-invalid-de_DE-9a9569e9d73f33740eada95275da7f30.json file should exist
     And the another-invalid-de_DE-9a9569e9d73f33740eada95275da7f30.json file should not exist
 
+  Scenario: Ignores references to files without an extension
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "MIME-Version: 1.0\n"
+      "Content-Type: text/plain; charset=UTF-8\n"
+      "Content-Transfer-Encoding: 8bit\n"
+      "X-Domain: foo-plugin\n"
+      "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+      #: bin/script:10
+      msgid "Extensionless"
+      msgstr "Ohne Erweiterung"
+
+      #: script.js:5
+      msgid "Script"
+      msgstr "Skript"
+      """
+
+    When I run `wp i18n make-json foo-plugin`
+    Then STDOUT should contain:
+      """
+      Success: Created 1 file.
+      """
+    And the return code should be 0
+    And the foo-plugin/foo-plugin-de_DE-9a9569e9d73f33740eada95275da7f30.json file should exist
+
+  Scenario: Does not create JSON files for obsolete entries
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "MIME-Version: 1.0\n"
+      "Content-Type: text/plain; charset=UTF-8\n"
+      "Content-Transfer-Encoding: 8bit\n"
+      "X-Domain: foo-plugin\n"
+      "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+      #: obsolete.js:10
+      #~ msgid "Obsolete"
+      #~ msgstr "Veraltet"
+
+      #: script.js:5
+      msgid "Script"
+      msgstr "Skript"
+      """
+
+    When I run `wp i18n make-json foo-plugin`
+    Then STDOUT should contain:
+      """
+      Success: Created 1 file.
+      """
+    And the return code should be 0
+    And the foo-plugin/foo-plugin-de_DE-9a9569e9d73f33740eada95275da7f30.json file should exist
+
+  Scenario: Preserves literal custom extensions containing regex metacharacters and backreferences
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "MIME-Version: 1.0\n"
+      "Content-Type: text/plain; charset=UTF-8\n"
+      "Content-Transfer-Encoding: 8bit\n"
+      "X-Domain: foo-plugin\n"
+      "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+      #: app.min.js+:5
+      msgid "Custom Plus"
+      msgstr "Benutzerdefiniertes Plus"
+
+      #: app.min.js$1:8
+      msgid "Custom Backref"
+      msgstr "Benutzerdefinierter Verweis"
+      """
+
+    When I run `wp i18n make-json foo-plugin --extensions='js+,js$1,'`
+    Then STDOUT should contain:
+      """
+      Success: Created 2 files.
+      """
+    And the return code should be 0
+    And the foo-plugin/foo-plugin-de_DE-60d7c599df8ff3e16999e08fd52a921f.json file should contain:
+      """
+      "source":"app.js+"
+      """
+    And the foo-plugin/foo-plugin-de_DE-1743b81553b2785c95c0eed7626912e1.json file should contain:
+      """
+      "source":"app.js$1"
+      """

@@ -92,11 +92,16 @@ class MakeJsonCommand extends WP_CLI_Command {
 		$extensions_flag = Utils\get_flag_value( $assoc_args_simple, 'extensions', '' );
 		$extensions_str  = is_string( $extensions_flag ) ? $extensions_flag : '';
 
-		$extensions = array_map(
-			function ( $extension ) {
-				return trim( $extension, ' .' );
-			},
-			explode( ',', $extensions_str )
+		$extensions = array_filter(
+			array_map(
+				function ( $extension ) {
+					return trim( $extension, ' .' );
+				},
+				explode( ',', $extensions_str )
+			),
+			static function ( $extension ) {
+				return '' !== $extension;
+			}
 		);
 
 		if ( Utils\get_flag_value( $assoc_args_simple, 'pretty-print', false ) ) {
@@ -239,7 +244,14 @@ class MakeJsonCommand extends WP_CLI_Command {
 		$mapping      = [];
 		$translations = Translations::fromPoFiles( $source_file );
 		$result       = [];
-		$extensions   = array_merge( [ 'js' ], $extensions );
+		$extensions   = array_values(
+			array_filter(
+				array_merge( [ 'js' ], $extensions ),
+				static function ( $extension ) {
+					return '' !== $extension;
+				}
+			)
+		);
 
 		$base_file_name = basename( $source_file, '.po' );
 
@@ -256,6 +268,11 @@ class MakeJsonCommand extends WP_CLI_Command {
 		foreach ( $translations as $translation ) {
 			/** @var Translation $translation */
 
+			// Obsolete translations are omitted by JedGenerator, so don't create empty JSON files for them.
+			if ( $translation->isDisabled() ) {
+				continue;
+			}
+
 			// Find all unique sources this translation originates from.
 			$sources = array_map(
 				static function ( $reference ) use ( $extensions ) {
@@ -268,9 +285,18 @@ class MakeJsonCommand extends WP_CLI_Command {
 					}
 					$extension = pathinfo( $file, PATHINFO_EXTENSION );
 
-					return in_array( $extension, $extensions, true )
-						? (string) preg_replace( "/\.min\.{$extension}$/", ".{$extension}", $file )
-						: null;
+					if ( '' === $extension || ! in_array( $extension, $extensions, true ) ) {
+						return null;
+					}
+
+					$min_suffix = '.min.' . $extension;
+					$min_length = strlen( $min_suffix );
+
+					if ( strlen( $file ) >= $min_length && substr( $file, -$min_length ) === $min_suffix ) {
+						return substr( $file, 0, strlen( $file ) - $min_length ) . '.' . $extension;
+					}
+
+					return $file;
 				},
 				$this->reference_map( Translations::getReferenceList( $translation ), $map )
 			);

@@ -123,12 +123,16 @@ class AuditCommand extends MakePotCommand {
 
 		$include = Utils\get_flag_value( $assoc_args_simple, 'include', null );
 		if ( is_string( $include ) && '' !== $include ) {
-			$this->include = array_map( 'trim', explode( ',', $include ) );
+			$this->include = array_filter( explode( ',', $include ) );
+			$this->include = array_map( [ $this, 'unslashit' ], $this->include );
+			$this->include = array_unique( $this->include );
 		}
 
 		$exclude = Utils\get_flag_value( $assoc_args_simple, 'exclude', null );
 		if ( is_string( $exclude ) && '' !== $exclude ) {
-			$this->exclude = array_map( 'trim', explode( ',', $exclude ) );
+			$this->exclude = array_filter( array_merge( $this->exclude, explode( ',', $exclude ) ) );
+			$this->exclude = array_map( [ $this, 'unslashit' ], $this->exclude );
+			$this->exclude = array_unique( $this->exclude );
 		}
 
 		$this->main_file_data = $this->get_main_file_data();
@@ -200,7 +204,7 @@ class AuditCommand extends MakePotCommand {
 			} elseif ( $file->isDir() && ! $file->isDot() && is_readable( $real_path . '/style.css' ) ) {
 				// wp-content/themes/my-themes/theme-a/style.css
 				$stylesheet_path = $real_path . '/style.css';
-				$project_path    = $real_path;
+				$project_path    = $stylesheet_path;
 			}
 
 			if ( $stylesheet_path ) {
@@ -435,7 +439,7 @@ class AuditCommand extends MakePotCommand {
 							}
 						}
 
-						return $comment;
+						return true;
 					}
 				);
 
@@ -527,21 +531,24 @@ class AuditCommand extends MakePotCommand {
 	 * @return void
 	 */
 	protected function output_results( $issues ) {
+		if ( 'json' === $this->format ) {
+			$json = json_encode( $issues, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
+			WP_CLI::line( false !== $json ? $json : '[]' );
+			return;
+		}
+
 		if ( empty( $issues ) ) {
 			return;
 		}
 
 		switch ( $this->format ) {
-			case 'json':
-				$json = json_encode( $issues, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
-				WP_CLI::line( false !== $json ? $json : '[]' );
-				break;
-
 			case 'github-actions':
 				foreach ( $issues as $issue ) {
 					$file    = isset( $issue['file'] ) && is_scalar( $issue['file'] ) ? (string) $issue['file'] : '';
 					$line    = isset( $issue['line'] ) && is_scalar( $issue['line'] ) ? (int) $issue['line'] : 1;
 					$message = isset( $issue['message'] ) && is_scalar( $issue['message'] ) ? (string) $issue['message'] : '';
+					// Escape CR/LF so multiline messages don't break GitHub Actions workflow commands.
+					$message = str_replace( [ "\r", "\n" ], [ '%0D', '%0A' ], $message );
 
 					WP_CLI::line( sprintf( '::warning file=%s,line=%d::%s', $file, $line, $message ) );
 				}

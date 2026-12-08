@@ -256,3 +256,80 @@ Feature: Audit strings in a WordPress project
       """
       Warning: foo-plugin.php:7: The string "Hello %s" contains placeholders but has no "translators:" comment to clarify their meaning.
       """
+
+  Scenario: Preserves default exclusions and strips slashes when --exclude is passed
+    Given an empty foo-plugin directory
+    And an empty foo-plugin/vendor directory
+    And an empty foo-plugin/custom-excluded directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Foo Plugin
+       * Text Domain: foo-plugin
+       */
+
+      __( 'Hello World', 'foo-plugin' );
+      """
+    And a foo-plugin/vendor/lib.php file:
+      """
+      <?php
+      __( 'Vendor %s', 'foo-plugin' );
+      """
+    And a foo-plugin/custom-excluded/file.php file:
+      """
+      <?php
+      __( 'Excluded %s', 'foo-plugin' );
+      """
+
+    When I run `wp i18n audit foo-plugin --exclude=/custom-excluded/`
+    Then STDOUT should contain:
+      """
+      Success: No issues found.
+      """
+    And STDERR should be empty
+
+  Scenario: Outputs empty JSON array when no issues are found with --format=json
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Foo Plugin
+       * Text Domain: foo-plugin
+       */
+
+      __( 'Hello World', 'foo-plugin' );
+      """
+
+    When I run `wp i18n audit foo-plugin --format=json`
+    Then STDOUT should be:
+      """
+      []
+      """
+    And STDERR should be empty
+
+  Scenario: Escapes newlines in multiline GitHub Actions annotations
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Foo Plugin
+       * Text Domain: foo-plugin
+       */
+
+      /* translators: Comment 1 */
+      __( 'Hello World', 'foo-plugin' );
+
+      /* translators: Comment 2 */
+      __( 'Hello World', 'foo-plugin' );
+      """
+
+    When I run `wp i18n audit foo-plugin --format=github-actions`
+    Then STDOUT should be:
+      """
+      ::warning file=foo-plugin.php,line=8::The string "Hello World" has 2 different translator comments.%0Atranslators: Comment 1%0Atranslators: Comment 2
+      """
+    And STDERR should be empty
+

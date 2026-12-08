@@ -4518,3 +4518,133 @@ Feature: Generate a POT file of a WordPress project
       msgid "Hello %s"
       msgstr ""
       """
+
+  Scenario: Omits references for theme templates and patterns with --no-location
+    Given an empty foo-theme directory
+    And an empty foo-theme/patterns directory
+    And a foo-theme/style.css file:
+      """
+      /*
+      Theme Name: Foo Theme
+      Text Domain: foo-theme
+      */
+      """
+    And a foo-theme/page-custom.php file:
+      """
+      <?php
+      /*
+      Template Name: Custom Page
+      */
+      """
+    And a foo-theme/patterns/hero.php file:
+      """
+      <?php
+      /**
+       * Title: Hero Pattern
+       * Description: Hero description
+       */
+      """
+
+    When I run `wp i18n make-pot foo-theme foo-theme.pot --no-location`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-theme.pot file should contain:
+      """
+      msgid "Custom Page"
+      """
+    And the foo-theme.pot file should contain:
+      """
+      msgid "Hero Pattern"
+      """
+    And the foo-theme.pot file should not contain:
+      """
+      #:
+      """
+
+  Scenario: Escapes quotes in POT header values
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: My "Awesome" Plugin
+       * Text Domain: foo-plugin
+       */
+      __( 'Hello', 'foo-plugin' );
+      """
+
+    When I run `wp i18n make-pot foo-plugin foo-plugin.pot`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      "Project-Id-Version: My \"Awesome\" Plugin\n"
+      """
+
+  Scenario: Extracts valid sources from a source map even when another entry fails to parse
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Foo Plugin
+       * Text Domain: foo-plugin
+       */
+      """
+    And a foo-plugin/bundle.js.map file:
+      """
+      {"version":3,"sources":["package.json","a.js","b.js"],"sourcesContent":["{\"name\":\"pkg\"}","export default function a() { return __( 'From A', 'foo-plugin' ); }","export default function b() { return __( 'From B', 'foo-plugin' ); }"]}
+      """
+
+    When I run `wp i18n make-pot foo-plugin foo-plugin.pot`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      msgid "From A"
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      msgid "From B"
+      """
+
+  Scenario: Preserves line numbers and ignores commented Blade components
+    Given an empty foo-theme directory
+    And a foo-theme/style.css file:
+      """
+      /*
+      Theme Name: Foo Theme
+      Text Domain: foo-theme
+      */
+      """
+    And a foo-theme/view.blade.php file:
+      """
+      <div>
+      {{-- <x-alert :message="__('Hidden', 'foo-theme')" /> --}}
+      <x-alert
+          :title="__('Visible title', 'foo-theme')"
+      />
+      </div>
+      """
+
+    When I run `wp i18n make-pot foo-theme foo-theme.pot`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-theme.pot file should contain:
+      """
+      #: view.blade.php:4
+      msgid "Visible title"
+      """
+    And the foo-theme.pot file should not contain:
+      """
+      msgid "Hidden"
+      """
+

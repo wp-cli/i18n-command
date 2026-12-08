@@ -4,6 +4,7 @@ namespace WP_CLI\I18n;
 
 use WP_CLI;
 use Peast\Peast;
+use Peast\Syntax\Exception as PeastException;
 use Peast\Syntax\Node;
 use Peast\Traverser;
 
@@ -83,7 +84,7 @@ final class JsFunctionsScanner {
 
 		$peast_options = [
 			'sourceType' => Peast::SOURCE_TYPE_MODULE,
-			'comments'   => $parse_all ? false !== $this->extract_comments : $this->needsComments( $functions ),
+			'comments'   => ( $parse_all && false !== $this->extract_comments ) || $this->needsComments( $functions ),
 			'jsx'        => true,
 		];
 		$ast           = Peast::latest( $this->code, $peast_options )->parse();
@@ -229,6 +230,10 @@ final class JsFunctionsScanner {
 					$translation->getFlags()->add( 'js-format' );
 				}
 
+				if ( false === $this->extract_comments ) {
+					return;
+				}
+
 				/** @var Node\Comment $comment */
 				foreach ( $all_comments as $comment ) {
 					// Comments should be before the translation.
@@ -305,7 +310,20 @@ final class JsFunctionsScanner {
 					$evals->enableCommentsExtraction( $valid_tags );
 				}
 
-				$evals->saveGettextFunctions( $translations, $options );
+				try {
+					$evals->saveGettextFunctions( $translations, $options );
+				} catch ( PeastException $exception ) {
+					$file = isset( $options['file'] ) && is_scalar( $options['file'] ) ? (string) $options['file'] : '';
+					WP_CLI::debug(
+						sprintf(
+							'Could not parse eval() in %1$s on line %2$d: %3$s',
+							$file,
+							$options['line'],
+							$exception->getMessage()
+						),
+						'make-pot'
+					);
+				}
 			}
 		);
 
@@ -382,14 +400,16 @@ final class JsFunctionsScanner {
 	 * @return bool
 	 */
 	private function needsComments( array $functions ) {
-		if ( false === $this->extract_comments ) {
-			return false;
+		if ( false !== $this->extract_comments ) {
+			foreach ( (array) $this->extract_comments as $prefix ) {
+				if ( '' === $prefix || false !== strpos( $this->code, $prefix ) ) {
+					return true;
+				}
+			}
 		}
 
-		foreach ( (array) $this->extract_comments as $prefix ) {
-			if ( '' === $prefix || false !== strpos( $this->code, $prefix ) ) {
-				return true;
-			}
+		if ( empty( $functions ) ) {
+			return false;
 		}
 
 		$pattern = implode( '|', array_map( 'preg_quote', array_map( 'strval', $functions ) ) );

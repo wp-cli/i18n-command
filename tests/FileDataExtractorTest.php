@@ -123,4 +123,48 @@ TEXT;
 		$this->assertEquals( 'My Plugin', $headers['Plugin Name']['value'] );
 		$this->assertEquals( 3, $headers['Plugin Name']['line'] );
 	}
+
+	public function test_crlf_line_endings_preserve_exact_line_numbers(): void {
+		$tmp_file = tempnam( sys_get_temp_dir(), 'wp-cli-i18n-crlf-' );
+		$this->assertIsString( $tmp_file );
+
+		try {
+			file_put_contents(
+				$tmp_file,
+				"<?php\r\n/**\r\n * Plugin Name: CRLF Plugin\r\n * Description: Windows endings\r\n * Version: 1.2.3\r\n */\r\n"
+			);
+
+			$headers = FileDataExtractor::get_file_data(
+				$tmp_file,
+				[
+					'Plugin Name' => 'Plugin Name',
+					'Description' => 'Description',
+					'Version'     => 'Version',
+				]
+			);
+
+			$this->assertSame( 'CRLF Plugin', $headers['Plugin Name']['value'] );
+			$this->assertSame( 3, $headers['Plugin Name']['line'] );
+			$this->assertSame( 'Windows endings', $headers['Description']['value'] );
+			$this->assertSame( 4, $headers['Description']['line'] );
+			$this->assertSame( '1.2.3', $headers['Version']['value'] );
+			$this->assertSame( 5, $headers['Version']['line'] );
+		} finally {
+			unlink( $tmp_file );
+		}
+	}
+
+	public function test_cr_only_line_endings_in_get_file_data_from_string(): void {
+		$text = "<?php\r/*\rTemplate Name: Custom CR Template\r*/\r";
+
+		$headers = FileDataExtractor::get_file_data_from_string(
+			$text,
+			[
+				'Template Name' => 'Template Name',
+			]
+		);
+
+		$this->assertSame( 'Custom CR Template', $headers['Template Name']['value'] );
+		$this->assertSame( 3, $headers['Template Name']['line'] );
+	}
 }

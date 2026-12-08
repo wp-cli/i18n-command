@@ -79,4 +79,23 @@ class JsFunctionsScannerTest extends TestCase {
 
 		$this->assertCount( 0, $translations );
 	}
+
+	public function test_extracts_webpack_mangled_calls_when_comment_extraction_is_disabled(): void {
+		$translations = $this->extract(
+			"// translators: Ignored comment.\nObject(u[/* __ */ \"a\"])( 'Mangled', 'foo-plugin' );",
+			[ 'extractComments' => false ]
+		);
+
+		$translation = $translations->find( null, 'Mangled' );
+		$this->assertNotNull( $translation );
+		$this->assertSame( [], $translation->getExtractedComments()->toArray() );
+	}
+
+	public function test_continues_scanning_after_unparseable_eval_string(): void {
+		$translations = $this->extract(
+			"eval( 'return 1;' );\n__( 'After eval', 'foo-plugin' );"
+		);
+
+		$this->assertNotNull( $translations->find( null, 'After eval' ) );
+	}
 }

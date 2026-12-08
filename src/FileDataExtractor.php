@@ -37,9 +37,6 @@ class FileDataExtractor {
 			return [];
 		}
 
-		// Make sure we catch CR-only line endings.
-		$file_data = str_replace( "\r", "\n", $file_data );
-
 		return static::get_file_data_from_string( $file_data, $headers );
 	}
 
@@ -52,8 +49,11 @@ class FileDataExtractor {
 	 * @return array<string, array{value: string, line: int}> Array of file headers in `HeaderKey => ['value' => Header Value, 'line' => Line Number]` format.
 	 */
 	public static function get_file_data_from_string( $text, $headers ) {
+		// Normalize CRLF and CR-only line endings before matching and counting lines.
+		$text = str_replace( [ "\r\n", "\r" ], "\n", $text );
+
 		foreach ( $headers as $field => $regex ) {
-			if ( preg_match( '/^[ \t\/*#@]*' . preg_quote( $regex, '/' ) . ':(.*)$/mi', $text, $match, PREG_OFFSET_CAPTURE ) && $match[1][0] ) {
+			if ( preg_match( '/^[ \t\/*#@]*' . preg_quote( $regex, '/' ) . ':(.*)$/mi', $text, $match, PREG_OFFSET_CAPTURE ) && '' !== $match[1][0] ) {
 				$value = static::_cleanup_header_comment( $match[1][0] );
 
 				// Calculate line number from the offset

@@ -112,14 +112,12 @@ class UpdatePoCommand extends WP_CLI_Command {
 			// Check if the translations actually changed by comparing the objects.
 			$has_changes = $this->translations_differ( $original_translations, $po_translations );
 
-			// When using --no-purge, file-level comments being kept counts as a change.
-			if ( ! $purge && null !== $original_translations->getDescription() ) {
-				$has_changes = true;
-			}
-
-			// Update PO-Revision-Date to current date and time in UTC.
+			// Update PO-Revision-Date to current date and time in UTC, but only if something changed,
+			// so that running the command on an up-to-date PO file leaves it untouched.
 			// Uses gmdate() for consistency across different server timezones.
-			$po_translations->getHeaders()->set( 'PO-Revision-Date', gmdate( 'Y-m-d\TH:i:sP' ) );
+			if ( $has_changes ) {
+				$po_translations->getHeaders()->set( 'PO-Revision-Date', gmdate( 'Y-m-d\TH:i:sP' ) );
+			}
 
 			// Reorder translations to match POT file order.
 			$ordered_translations = $this->reorder_translations( $po_translations, $pot_translations );

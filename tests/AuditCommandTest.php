@@ -211,4 +211,72 @@ class AuditCommandTest extends TestCase {
 		$this->assertCount( 1, $issues );
 		$this->assertSame( 'multiple-translator-comments', $issues[0]['code'] );
 	}
+
+	public function test_include_and_exclude_preserve_zero_path(): void {
+		mkdir( $this->dir . '/0' );
+		mkdir( $this->dir . '/other' );
+
+		file_put_contents(
+			$this->dir . '/foo-plugin.php',
+			"<?php\n/**\n * Plugin Name: Foo Plugin\n * Text Domain: foo-plugin\n */\n"
+		);
+		file_put_contents(
+			$this->dir . '/0/zero.php',
+			"<?php\n__( 'Zero %s', 'foo-plugin' );\n"
+		);
+		file_put_contents(
+			$this->dir . '/other/other.php',
+			"<?php\n__( 'Other %s', 'foo-plugin' );\n"
+		);
+
+		$included_output = $this->run_audit(
+			[ $this->dir ],
+			[
+				'include' => '0',
+				'format'  => 'json',
+			]
+		);
+		$included        = json_decode( trim( $included_output ), true );
+		$this->assertIsArray( $included );
+		$this->assertCount( 1, $included );
+		$this->assertIsArray( $included[0] );
+		$this->assertSame( '0/zero.php', $included[0]['file'] );
+
+		$excluded_output = $this->run_audit(
+			[ $this->dir ],
+			[
+				'exclude' => '0',
+				'format'  => 'json',
+			]
+		);
+		$excluded        = json_decode( trim( $excluded_output ), true );
+		$this->assertIsArray( $excluded );
+		$this->assertCount( 1, $excluded );
+		$this->assertIsArray( $excluded[0] );
+		$this->assertSame( 'other/other.php', $excluded[0]['file'] );
+	}
+
+	public function test_explicit_exclude_not_shadowed_by_default_exclude(): void {
+		mkdir( $this->dir . '/vendor' );
+
+		file_put_contents(
+			$this->dir . '/foo-plugin.php',
+			"<?php\n/**\n * Plugin Name: Foo Plugin\n * Text Domain: foo-plugin\n */\n"
+		);
+		file_put_contents(
+			$this->dir . '/vendor/lib.php',
+			"<?php\n__( 'Vendor %s', 'foo-plugin' );\n"
+		);
+
+		$output  = $this->run_audit(
+			[ $this->dir ],
+			[
+				'include' => 'vendor/lib.php',
+				'exclude' => 'vendor/lib.php',
+				'format'  => 'json',
+			]
+		);
+		$decoded = json_decode( trim( $output ), true );
+		$this->assertSame( [], $decoded );
+	}
 }

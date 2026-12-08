@@ -333,3 +333,59 @@ Feature: Audit strings in a WordPress project
       """
     And STDERR should be empty
 
+  Scenario: Strips leading and trailing slashes when --include is passed
+    Given an empty foo-plugin directory
+    And an empty foo-plugin/included directory
+    And an empty foo-plugin/other directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Foo Plugin
+       * Text Domain: foo-plugin
+       */
+      """
+    And a foo-plugin/included/file.php file:
+      """
+      <?php
+      __( 'Included %s', 'foo-plugin' );
+      """
+    And a foo-plugin/other/file.php file:
+      """
+      <?php
+      __( 'Other %s', 'foo-plugin' );
+      """
+
+    When I run `wp i18n audit foo-plugin --include=/included/ --format=json`
+    Then STDOUT should contain:
+      """
+      "file": "included/file.php"
+      """
+    And STDOUT should not contain:
+      """
+      other
+      """
+    And STDERR should be empty
+
+  Scenario: Detects nested theme stylesheet and audits using its text domain
+    Given an empty my-themes directory
+    And an empty my-themes/theme-a directory
+    And a my-themes/theme-a/style.css file:
+      """
+      /*
+      Theme Name: Theme A
+      Text Domain: theme-a
+      */
+      """
+    And a my-themes/theme-a/index.php file:
+      """
+      <?php
+      __( 'Hello %s', 'theme-a' );
+      """
+
+    When I run `wp i18n audit my-themes --format=json`
+    Then STDOUT should contain:
+      """
+      "file": "theme-a/index.php"
+      """
+    And STDERR should be empty

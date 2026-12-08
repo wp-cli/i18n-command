@@ -123,16 +123,28 @@ class AuditCommand extends MakePotCommand {
 
 		$include = Utils\get_flag_value( $assoc_args_simple, 'include', null );
 		if ( is_string( $include ) && '' !== $include ) {
-			$this->include = array_filter( explode( ',', $include ) );
-			$this->include = array_map( [ $this, 'unslashit' ], $this->include );
-			$this->include = array_unique( $this->include );
+			$include_paths = array_map( [ $this, 'unslashit' ], explode( ',', $include ) );
+			$include_paths = array_filter(
+				$include_paths,
+				static function ( $path ) {
+					return '' !== $path;
+				}
+			);
+			$this->include = array_values( array_unique( $include_paths ) );
 		}
 
 		$exclude = Utils\get_flag_value( $assoc_args_simple, 'exclude', null );
 		if ( is_string( $exclude ) && '' !== $exclude ) {
-			$this->exclude = array_filter( array_merge( $this->exclude, explode( ',', $exclude ) ) );
-			$this->exclude = array_map( [ $this, 'unslashit' ], $this->exclude );
-			$this->exclude = array_unique( $this->exclude );
+			$exclude_paths = array_map( [ $this, 'unslashit' ], explode( ',', $exclude ) );
+			$exclude_paths = array_filter(
+				$exclude_paths,
+				static function ( $path ) {
+					return '' !== $path;
+				}
+			);
+			// Put user-specified exclusions before defaults so more specific exclusions
+			// are not shadowed by broader default patterns (e.g. vendor vs vendor/lib.php).
+			$this->exclude = array_values( array_unique( array_merge( $exclude_paths, $this->exclude ) ) );
 		}
 
 		$this->main_file_data = $this->get_main_file_data();

@@ -519,9 +519,13 @@ Feature: Update existing PO files from a POT file
     When I run `wp i18n update-po foo-plugin/foo-plugin.pot foo-plugin/foo-plugin-de_DE.po --no-purge`
     Then STDOUT should be:
       """
-      Success: Updated 1 file.
+      Success: Updated 0 files. 1 file unchanged.
       """
     And STDERR should be empty
+    And the foo-plugin/foo-plugin-de_DE.po file should contain:
+      """
+      "PO-Revision-Date: 2018-05-02T22:06:24+00:00\n"
+      """
     And the foo-plugin/foo-plugin-de_DE.po file should contain:
       """
       # Copyright (C) 2018 Foo Plugin

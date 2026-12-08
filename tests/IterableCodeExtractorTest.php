@@ -248,9 +248,7 @@ class IterableCodeExtractorTest extends TestCase {
 			$this->assertSame( [], \WP_CLI\I18n\Translations::getReferenceList( $desc ) );
 
 			// Also verify strip_base_dir does not strip repeated path segments inside subdirectories.
-			$extractor = new class() {
-				use \WP_CLI\I18n\IterableCodeExtractor;
-
+			$extractor = new class() extends TestIterableCodeExtractor {
 				/**
 				 * Exposes strip_base_dir() with a custom base directory.
 				 *

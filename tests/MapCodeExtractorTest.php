@@ -12,9 +12,9 @@ class MapCodeExtractorTest extends TestCase {
 		$map = json_encode(
 			[
 				'version'        => 3,
-				'sources'        => [ 'package.json', 'a.js', 'b.js' ],
+				'sources'        => [ 'broken.ts', 'a.js', 'b.js' ],
 				'sourcesContent' => [
-					'{"name": "my-package"}',
+					"const x: string = __( 'Broken TS', 'foo-plugin' );",
 					"export default function a() { return __( 'From A', 'foo-plugin' ); }",
 					"export default function b() { return __( 'From B', 'foo-plugin' ); }",
 				],

@@ -4597,7 +4597,7 @@ Feature: Generate a POT file of a WordPress project
       """
     And a foo-plugin/bundle.js.map file:
       """
-      {"version":3,"sources":["package.json","a.js","b.js"],"sourcesContent":["{\"name\":\"pkg\"}","export default function a() { return __( 'From A', 'foo-plugin' ); }","export default function b() { return __( 'From B', 'foo-plugin' ); }"]}
+      {"version":3,"sources":["broken.ts","a.js","b.js"],"sourcesContent":["const x: string = __( 'Broken', 'foo-plugin' );","export default function a() { return __( 'From A', 'foo-plugin' ); }","export default function b() { return __( 'From B', 'foo-plugin' ); }"]}
       """
 
     When I run `wp i18n make-pot foo-plugin foo-plugin.pot`

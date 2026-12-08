@@ -93,7 +93,7 @@ class JsFunctionsScannerTest extends TestCase {
 
 	public function test_continues_scanning_after_unparsable_eval_string(): void {
 		$translations = $this->extract(
-			"eval( 'return 1;' );\n__( 'After eval', 'foo-plugin' );"
+			"eval( 'return __( \"broken\" );' );\n__( 'After eval', 'foo-plugin' );"
 		);
 
 		$this->assertNotNull( $translations->find( null, 'After eval' ) );

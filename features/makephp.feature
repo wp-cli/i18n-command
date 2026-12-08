@@ -468,3 +468,69 @@ Feature: Generate PHP files from PO files
       """
       0 => 'Null',
       """
+
+  Scenario: Preserves context that is "0"
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+      "X-Domain: foo-plugin\n"
+
+      #: foo-plugin.php:10
+      msgctxt "0"
+      msgid "Hello"
+      msgstr "Hallo 0"
+
+      #: foo-plugin.php:20
+      msgid "Hello"
+      msgstr "Hallo"
+      """
+
+    When I run `wp i18n make-php foo-plugin --pretty-print`
+    Then STDOUT should contain:
+      """
+      Success: Created 1 file.
+      """
+    And the return code should be 0
+    And the foo-plugin/foo-plugin-de_DE.l10n.php file should contain:
+      """
+      ' => 'Hallo 0',
+      """
+    And the foo-plugin/foo-plugin-de_DE.l10n.php file should contain:
+      """
+      'Hello' => 'Hallo',
+      """
+
+  Scenario: Omits trailing NUL byte when plural forms are untranslated
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+      "X-Domain: foo-plugin\n"
+
+      #: foo-plugin.php:10
+      msgid "%d item"
+      msgid_plural "%d items"
+      msgstr[0] "%d Eintrag"
+      msgstr[1] ""
+      """
+
+    When I run `wp i18n make-php foo-plugin --pretty-print`
+    Then STDOUT should contain:
+      """
+      Success: Created 1 file.
+      """
+    And the return code should be 0
+    And the foo-plugin/foo-plugin-de_DE.l10n.php file should contain:
+      """
+      '%d item' => '%d Eintrag',
+      """
+

@@ -91,7 +91,7 @@ class JsFunctionsScannerTest extends TestCase {
 		$this->assertSame( [], $translation->getExtractedComments()->toArray() );
 	}
 
-	public function test_continues_scanning_after_unparseable_eval_string(): void {
+	public function test_continues_scanning_after_unparsable_eval_string(): void {
 		$translations = $this->extract(
 			"eval( 'return 1;' );\n__( 'After eval', 'foo-plugin' );"
 		);

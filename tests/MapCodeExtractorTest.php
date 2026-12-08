@@ -8,7 +8,7 @@ use WP_CLI\Tests\TestCase;
 
 class MapCodeExtractorTest extends TestCase {
 
-	public function test_scans_valid_sources_when_another_source_entry_is_unparseable(): void {
+	public function test_scans_valid_sources_when_another_source_entry_is_unparsable(): void {
 		$map = json_encode(
 			[
 				'version'        => 3,

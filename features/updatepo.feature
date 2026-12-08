@@ -1284,3 +1284,87 @@ Feature: Update existing PO files from a POT file
       #, php-format
       """
 
+  Scenario: Merges references from duplicate entries in headerless POT files
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.pot file:
+      """
+      #: file-a.php:10
+      msgid "Duplicate"
+      msgstr ""
+
+      #: file-b.php:20
+      msgid "Duplicate"
+      msgstr ""
+      """
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "MIME-Version: 1.0\n"
+      "Content-Type: text/plain; charset=UTF-8\n"
+      "Content-Transfer-Encoding: 8bit\n"
+
+      #: file-a.php:10
+      msgid "Duplicate"
+      msgstr "Duplikat"
+      """
+
+    When I run `wp i18n update-po foo-plugin/foo-plugin.pot`
+    Then STDOUT should be:
+      """
+      Success: Updated 1 file.
+      """
+    And STDERR should be empty
+    And the foo-plugin/foo-plugin-de_DE.po file should contain:
+      """
+      file-a.php:10
+      """
+    And the foo-plugin/foo-plugin-de_DE.po file should contain:
+      """
+      file-b.php:20
+      """
+
+  Scenario: Reports PO file as updated when only X-Domain changes
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.pot file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "MIME-Version: 1.0\n"
+      "Content-Type: text/plain; charset=UTF-8\n"
+      "Content-Transfer-Encoding: 8bit\n"
+      "X-Domain: new-domain\n"
+
+      #: foo-plugin.php:1
+      msgid "Hello"
+      msgstr ""
+      """
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "MIME-Version: 1.0\n"
+      "Content-Type: text/plain; charset=UTF-8\n"
+      "Content-Transfer-Encoding: 8bit\n"
+      "X-Domain: old-domain\n"
+
+      #: foo-plugin.php:1
+      msgid "Hello"
+      msgstr "Hallo"
+      """
+
+    When I run `wp i18n update-po foo-plugin/foo-plugin.pot`
+    Then STDOUT should be:
+      """
+      Success: Updated 1 file.
+      """
+    And STDERR should be empty
+    And the foo-plugin/foo-plugin-de_DE.po file should contain:
+      """
+      "X-Domain: new-domain\n"
+      """

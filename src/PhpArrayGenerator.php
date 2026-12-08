@@ -98,12 +98,12 @@ class PhpArrayGenerator extends Generator {
 			$context  = $translation->getContext();
 			$original = $translation->getOriginal();
 
-			$key = $context ? $context . "\4" . $original : $original;
+			$key = ( null !== $context && '' !== $context ) ? $context . "\4" . $original : $original;
 
-			if ( ! empty( $translation->getPluralTranslations() ) ) {
-				$msg_translations = $translation->getPluralTranslations();
-				array_unshift( $msg_translations, $translation->getTranslation() );
-				$messages[ $key ] = implode( "\0", $msg_translations );
+			$plural_translations = $translation->getPluralTranslations();
+			if ( '' !== implode( '', $plural_translations ) ) {
+				array_unshift( $plural_translations, $translation->getTranslation() );
+				$messages[ $key ] = implode( "\0", $plural_translations );
 			} else {
 				$messages[ $key ] = $translation->getTranslation();
 			}

@@ -123,12 +123,28 @@ class AuditCommand extends MakePotCommand {
 
 		$include = Utils\get_flag_value( $assoc_args_simple, 'include', null );
 		if ( is_string( $include ) && '' !== $include ) {
-			$this->include = array_map( 'trim', explode( ',', $include ) );
+			$include_paths = array_map( [ $this, 'unslashit' ], explode( ',', $include ) );
+			$include_paths = array_filter(
+				$include_paths,
+				static function ( $path ) {
+					return '' !== $path;
+				}
+			);
+			$this->include = array_values( array_unique( $include_paths ) );
 		}
 
 		$exclude = Utils\get_flag_value( $assoc_args_simple, 'exclude', null );
 		if ( is_string( $exclude ) && '' !== $exclude ) {
-			$this->exclude = array_map( 'trim', explode( ',', $exclude ) );
+			$exclude_paths = array_map( [ $this, 'unslashit' ], explode( ',', $exclude ) );
+			$exclude_paths = array_filter(
+				$exclude_paths,
+				static function ( $path ) {
+					return '' !== $path;
+				}
+			);
+			// Put user-specified exclusions before defaults so more specific exclusions
+			// are not shadowed by broader default patterns (e.g. vendor vs vendor/lib.php).
+			$this->exclude = array_values( array_unique( array_merge( $exclude_paths, $this->exclude ) ) );
 		}
 
 		$this->main_file_data = $this->get_main_file_data();
@@ -200,7 +216,7 @@ class AuditCommand extends MakePotCommand {
 			} elseif ( $file->isDir() && ! $file->isDot() && is_readable( $real_path . '/style.css' ) ) {
 				// wp-content/themes/my-themes/theme-a/style.css
 				$stylesheet_path = $real_path . '/style.css';
-				$project_path    = $real_path;
+				$project_path    = $stylesheet_path;
 			}
 
 			if ( $stylesheet_path ) {
@@ -435,7 +451,7 @@ class AuditCommand extends MakePotCommand {
 							}
 						}
 
-						return $comment;
+						return true;
 					}
 				);
 
@@ -527,21 +543,24 @@ class AuditCommand extends MakePotCommand {
 	 * @return void
 	 */
 	protected function output_results( $issues ) {
+		if ( 'json' === $this->format ) {
+			$json = json_encode( $issues, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
+			WP_CLI::line( false !== $json ? $json : '[]' );
+			return;
+		}
+
 		if ( empty( $issues ) ) {
 			return;
 		}
 
 		switch ( $this->format ) {
-			case 'json':
-				$json = json_encode( $issues, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES );
-				WP_CLI::line( false !== $json ? $json : '[]' );
-				break;
-
 			case 'github-actions':
 				foreach ( $issues as $issue ) {
 					$file    = isset( $issue['file'] ) && is_scalar( $issue['file'] ) ? (string) $issue['file'] : '';
 					$line    = isset( $issue['line'] ) && is_scalar( $issue['line'] ) ? (int) $issue['line'] : 1;
 					$message = isset( $issue['message'] ) && is_scalar( $issue['message'] ) ? (string) $issue['message'] : '';
+					// Escape CR/LF so multiline messages don't break GitHub Actions workflow commands.
+					$message = str_replace( [ "\r", "\n" ], [ '%0D', '%0A' ], $message );
 
 					WP_CLI::line( sprintf( '::warning file=%s,line=%d::%s', $file, $line, $message ) );
 				}

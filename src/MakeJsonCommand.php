@@ -285,9 +285,18 @@ class MakeJsonCommand extends WP_CLI_Command {
 					}
 					$extension = pathinfo( $file, PATHINFO_EXTENSION );
 
-					return '' !== $extension && in_array( $extension, $extensions, true )
-						? (string) preg_replace( '/\.min\.' . preg_quote( $extension, '/' ) . '$/', ".{$extension}", $file )
-						: null;
+					if ( '' === $extension || ! in_array( $extension, $extensions, true ) ) {
+						return null;
+					}
+
+					$min_suffix = '.min.' . $extension;
+					$min_length = strlen( $min_suffix );
+
+					if ( strlen( $file ) >= $min_length && substr( $file, -$min_length ) === $min_suffix ) {
+						return substr( $file, 0, strlen( $file ) - $min_length ) . '.' . $extension;
+					}
+
+					return $file;
 				},
 				$this->reference_map( Translations::getReferenceList( $translation ), $map )
 			);

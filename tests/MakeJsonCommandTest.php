@@ -108,6 +108,10 @@ msgstr ""
 msgid "Custom Ext String"
 msgstr "Benutzerdefinierter String"
 
+#: app.min.js$1:8
+msgid "Backref Ext String"
+msgstr "Rueckverweis String"
+
 #: bin/script:10
 msgid "No Ext String"
 msgstr "Ohne Erweiterung"
@@ -116,12 +120,24 @@ PO
 		);
 
 		$command = new MakeJsonCommand();
-		$command( [ $po, $this->dir ], [ 'extensions' => 'js+,' ] );
+		$command( [ $po, $this->dir ], [ 'extensions' => 'js+,js$1,' ] );
 
 		$json_files = glob( $this->dir . '/*.json' );
 		$this->assertIsArray( $json_files );
-		$this->assertCount( 1, $json_files );
-		$this->assertFileExists( $this->dir . '/foo-plugin-de_DE-' . md5( 'app.js+' ) . '.json' );
+		$this->assertCount( 2, $json_files );
+
+		$plus_file    = $this->dir . '/foo-plugin-de_DE-' . md5( 'app.js+' ) . '.json';
+		$backref_file = $this->dir . '/foo-plugin-de_DE-' . md5( 'app.js$1' ) . '.json';
+
+		$this->assertFileExists( $plus_file );
+		$this->assertFileExists( $backref_file );
 		$this->assertFileDoesNotExist( $this->dir . '/foo-plugin-de_DE-' . md5( 'bin/script' ) . '.json' );
+
+		$plus_json    = json_decode( (string) file_get_contents( $plus_file ), true );
+		$backref_json = json_decode( (string) file_get_contents( $backref_file ), true );
+		$this->assertIsArray( $plus_json );
+		$this->assertIsArray( $backref_json );
+		$this->assertSame( 'app.js+', $plus_json['source'] );
+		$this->assertSame( 'app.js$1', $backref_json['source'] );
 	}
 }

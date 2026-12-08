@@ -4644,6 +4644,7 @@ Feature: Generate a POT file of a WordPress project
       """
       #. translators: %s: Alert target.
       #: view.blade.php:4
+      #, php-format
       msgid "Visible %s"
       """
     And the foo-theme.pot file should not contain:

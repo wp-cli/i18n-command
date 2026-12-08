@@ -4,6 +4,7 @@ namespace WP_CLI\I18n;
 
 use WP_CLI;
 use Peast\Peast;
+use Peast\Syntax\Exception as PeastException;
 use Peast\Syntax\Node;
 use Peast\Traverser;
 
@@ -83,7 +84,7 @@ final class JsFunctionsScanner {
 
 		$peast_options = [
 			'sourceType' => Peast::SOURCE_TYPE_MODULE,
-			'comments'   => $parse_all ? false !== $this->extract_comments : $this->needsComments( $functions ),
+			'comments'   => ( $parse_all && false !== $this->extract_comments ) || $this->needsComments( $functions ),
 			'jsx'        => true,
 		];
 		$ast           = Peast::latest( $this->code, $peast_options )->parse();
@@ -116,7 +117,7 @@ final class JsFunctionsScanner {
 					return;
 				}
 
-				$callee = $this->resolveExpressionCallee( $node );
+				$callee = $this->resolveExpressionCallee( $node, $functions );
 
 				if ( ! is_array( $callee ) || ! isset( $callee['name'] ) || ! is_string( $callee['name'] ) || ! isset( $functions[ $callee['name'] ] ) ) {
 					return;
@@ -229,6 +230,10 @@ final class JsFunctionsScanner {
 					$translation->getFlags()->add( 'js-format' );
 				}
 
+				if ( false === $this->extract_comments ) {
+					return;
+				}
+
 				/** @var Node\Comment $comment */
 				foreach ( $all_comments as $comment ) {
 					// Comments should be before the translation.
@@ -305,7 +310,20 @@ final class JsFunctionsScanner {
 					$evals->enableCommentsExtraction( $valid_tags );
 				}
 
-				$evals->saveGettextFunctions( $translations, $options );
+				try {
+					$evals->saveGettextFunctions( $translations, $options );
+				} catch ( PeastException $exception ) {
+					$file = isset( $options['file'] ) && is_scalar( $options['file'] ) ? (string) $options['file'] : '';
+					WP_CLI::debug(
+						sprintf(
+							'Could not parse eval() in %1$s on line %2$d: %3$s',
+							$file,
+							$options['line'],
+							$exception->getMessage()
+						),
+						'make-pot'
+					);
+				}
 			}
 		);
 
@@ -382,14 +400,16 @@ final class JsFunctionsScanner {
 	 * @return bool
 	 */
 	private function needsComments( array $functions ) {
-		if ( false === $this->extract_comments ) {
-			return false;
+		if ( false !== $this->extract_comments ) {
+			foreach ( (array) $this->extract_comments as $prefix ) {
+				if ( '' === $prefix || false !== strpos( $this->code, $prefix ) ) {
+					return true;
+				}
+			}
 		}
 
-		foreach ( (array) $this->extract_comments as $prefix ) {
-			if ( '' === $prefix || false !== strpos( $this->code, $prefix ) ) {
-				return true;
-			}
+		if ( empty( $functions ) ) {
+			return false;
 		}
 
 		$pattern = implode( '|', array_map( 'preg_quote', array_map( 'strval', $functions ) ) );
@@ -400,11 +420,12 @@ final class JsFunctionsScanner {
 	/**
 	 * Resolve the callee of a call expression using known formats.
 	 *
-	 * @param Node\CallExpression $node The call expression whose callee to resolve.
+	 * @param Node\CallExpression  $node      The call expression whose callee to resolve.
+	 * @param array<mixed>        $functions Optional map of configured function names.
 	 *
 	 * @return array<string, mixed>|bool Array containing the name and comments of the identifier if resolved. False if not.
 	 */
-	private function resolveExpressionCallee( Node\CallExpression $node ) {
+	private function resolveExpressionCallee( Node\CallExpression $node, array $functions = [] ) {
 		$callee = $node->getCallee();
 
 		// If the callee is a simple identifier it can simply be returned.
@@ -466,9 +487,14 @@ final class JsFunctionsScanner {
 
 				// Matches mangled webpack statement:
 				// Object(_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__[/* __ */ "a"])( "translation" );
+				// Only override the literal property name when the comment names a configured function
+				// so unrelated comments (e.g. /* note */ "__") do not clobber valid property names.
 				$leading_property_comments = $property->getLeadingComments();
 				if ( count( $leading_property_comments ) === 1 && $leading_property_comments[0]->getKind() === 'multiline' ) {
-					$name = trim( $leading_property_comments[0]->getText() );
+					$comment_name = trim( $leading_property_comments[0]->getText() );
+					if ( empty( $functions ) || isset( $functions[ $comment_name ] ) ) {
+						$name = $comment_name;
+					}
 				}
 
 				return [

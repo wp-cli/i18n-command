@@ -43,7 +43,7 @@ trait IterableCodeExtractor {
 				}
 			}
 
-			$relative_file_path = ltrim( str_replace( static::$dir, '', Path::normalize( $file ) ), '/' );
+			$relative_file_path = ltrim( static::strip_base_dir( Path::normalize( $file ) ), '/' );
 
 			// Make sure a relative file path is added as a comment.
 			$options['file'] = $relative_file_path;
@@ -70,6 +70,8 @@ trait IterableCodeExtractor {
 				continue;
 			}
 
+			$add_references = ! isset( $options['addReferences'] ) || (bool) $options['addReferences'];
+
 			if ( ! empty( $options['wpExtractTemplates'] ) ) {
 				$headers = FileDataExtractor::get_file_data_from_string( $text, [ 'Template Name' => 'Template Name' ] );
 
@@ -78,7 +80,7 @@ trait IterableCodeExtractor {
 					$translation->getExtractedComments()->add( 'Template Name of the theme' );
 
 					// Add file reference with line number if available
-					if ( ! empty( $headers['Template Name']['line'] ) ) {
+					if ( $add_references && ! empty( $headers['Template Name']['line'] ) ) {
 						$translation->getReferences()->add( $options['file'], $headers['Template Name']['line'] );
 					}
 				}
@@ -98,10 +100,12 @@ trait IterableCodeExtractor {
 					$translation = $translations->insert( 'Pattern title', $headers['Title']['value'] );
 
 					// Add file reference with line number if available
-					if ( ! empty( $headers['Title']['line'] ) ) {
-						$translation->getReferences()->add( $options['file'], $headers['Title']['line'] );
-					} else {
-						$translation->getReferences()->add( $options['file'] );
+					if ( $add_references ) {
+						if ( ! empty( $headers['Title']['line'] ) ) {
+							$translation->getReferences()->add( $options['file'], $headers['Title']['line'] );
+						} else {
+							$translation->getReferences()->add( $options['file'] );
+						}
 					}
 				}
 
@@ -109,10 +113,12 @@ trait IterableCodeExtractor {
 					$translation = $translations->insert( 'Pattern description', $headers['Description']['value'] );
 
 					// Add file reference with line number if available
-					if ( ! empty( $headers['Description']['line'] ) ) {
-						$translation->getReferences()->add( $options['file'], $headers['Description']['line'] );
-					} else {
-						$translation->getReferences()->add( $options['file'] );
+					if ( $add_references ) {
+						if ( ! empty( $headers['Description']['line'] ) ) {
+							$translation->getReferences()->add( $options['file'], $headers['Description']['line'] );
+						} else {
+							$translation->getReferences()->add( $options['file'] );
+						}
 					}
 				}
 			}
@@ -181,21 +187,23 @@ trait IterableCodeExtractor {
 
 		static::$dir = $dir;
 
-		$include    = isset( $options['include'] ) && is_array( $options['include'] ) ? array_filter( $options['include'], 'is_string' ) : [];
-		$exclude    = isset( $options['exclude'] ) && is_array( $options['exclude'] ) ? array_filter( $options['exclude'], 'is_string' ) : [];
-		$extensions = isset( $options['extensions'] ) && is_array( $options['extensions'] ) ? array_filter( $options['extensions'], 'is_string' ) : [];
+		try {
+			$include    = isset( $options['include'] ) && is_array( $options['include'] ) ? array_filter( $options['include'], 'is_string' ) : [];
+			$exclude    = isset( $options['exclude'] ) && is_array( $options['exclude'] ) ? array_filter( $options['exclude'], 'is_string' ) : [];
+			$extensions = isset( $options['extensions'] ) && is_array( $options['extensions'] ) ? array_filter( $options['extensions'], 'is_string' ) : [];
 
-		/** @var array<string> $include */
-		/** @var array<string> $exclude */
-		/** @var array<string> $extensions */
+			/** @var array<string> $include */
+			/** @var array<string> $exclude */
+			/** @var array<string> $extensions */
 
-		$files = static::getFilesFromDirectory( $dir, $include, $exclude, $extensions );
+			$files = static::getFilesFromDirectory( $dir, $include, $exclude, $extensions );
 
-		if ( ! empty( $files ) ) {
-			static::fromFile( $files, $translations, $options );
+			if ( ! empty( $files ) ) {
+				static::fromFile( $files, $translations, $options );
+			}
+		} finally {
+			static::$dir = '';
 		}
-
-		static::$dir = '';
 	}
 
 	/**
@@ -210,14 +218,17 @@ trait IterableCodeExtractor {
 			return 0;
 		}
 
-		if ( in_array( $file->getBasename(), $matchers, true ) ) {
-			return 10;
-		}
-
 		// Check for more complex paths, e.g. /some/sub/folder.
-		$root_relative_path = str_replace( static::$dir, '', $file->getPathname() );
+		$root_relative_path = static::strip_base_dir( $file->getPathname() );
+		$basename           = $file->getBasename();
+		$max_score          = 0;
 
 		foreach ( $matchers as $path_or_file ) {
+			if ( $path_or_file === $basename ) {
+				$max_score = max( $max_score, 10 );
+				continue;
+			}
+
 			$pattern = preg_quote( str_replace( '*', '__wildcard__', $path_or_file ), '#' );
 			$pattern = '(^|/)' . str_replace( '__wildcard__', '(.+)', $pattern );
 
@@ -241,16 +252,17 @@ trait IterableCodeExtractor {
 				false === strpos( $path_or_file, '*' ) &&
 				preg_match( '#' . $pattern . '$#', $root_relative_path )
 			) {
-				return $base_score * 10;
+				$max_score = max( $max_score, $base_score * 10 );
+				continue;
 			}
 
 			// If the matcher matches the end of the path or a full directory contained.
 			if ( preg_match( '#' . $pattern . '(/|$)#', $root_relative_path ) ) {
-				return $base_score;
+				$max_score = max( $max_score, $base_score );
 			}
 		}
 
-		return 0;
+		return $max_score;
 	}
 
 	/**
@@ -265,29 +277,40 @@ trait IterableCodeExtractor {
 			return false;
 		}
 
-		/** @var string $root_relative_path */
-		$root_relative_path = str_replace( static::$dir, '', $dir->getPathname() );
+		$root_relative_path = static::strip_base_dir( $dir->getPathname() );
 		$root_relative_path = static::trim_leading_slash( $root_relative_path );
 
-		foreach ( $matchers as $path_or_file ) {
-			// If the matcher contains no wildcards and the path matches the start of the matcher.
-			if (
-				'' !== $root_relative_path &&
-				false === strpos( $path_or_file, '*' ) &&
-				0 === strpos( $path_or_file . '/', $root_relative_path )
-			) {
-				return true;
+		// Build all segment-aligned suffixes (e.g. "src/vendor" -> ["src/vendor", "vendor"])
+		// to align with calculateMatchScore()'s (^|/) suffix matching so winning descendants stay reachable.
+		$candidates = [];
+		if ( '' !== $root_relative_path ) {
+			$parts      = explode( '/', $root_relative_path );
+			$part_count = count( $parts );
+			for ( $i = 0; $i < $part_count; $i++ ) {
+				$candidates[] = implode( '/', array_slice( $parts, $i ) );
 			}
+		}
 
+		foreach ( $matchers as $path_or_file ) {
 			$base = current( explode( '*', $path_or_file ) );
 
-			// If start of the path matches the start of the matcher until the first wildcard.
-			// Or the start of the matcher until the first wildcard matches the start of the path.
-			if (
-				( '' !== $root_relative_path && 0 === strpos( $base, $root_relative_path ) ) ||
-				( '' !== $base && 0 === strpos( $root_relative_path, $base ) )
-			) {
-				return true;
+			foreach ( $candidates as $candidate ) {
+				// If the matcher contains no wildcards and the candidate matches the start of the matcher.
+				if (
+					false === strpos( $path_or_file, '*' ) &&
+					0 === strpos( $path_or_file . '/', $candidate . '/' )
+				) {
+					return true;
+				}
+
+				// If start of the candidate matches the start of the matcher until the first wildcard.
+				// Or the start of the matcher until the first wildcard matches the start of the candidate.
+				if (
+					0 === strpos( $base, $candidate ) ||
+					( '' !== $base && 0 === strpos( $candidate, $base ) )
+				) {
+					return true;
+				}
 			}
 		}
 
@@ -307,16 +330,16 @@ trait IterableCodeExtractor {
 	public static function getFilesFromDirectory( $dir, array $includes = [], array $excludes = [], $extensions = [] ) {
 		$filtered_files = [];
 
+		// Normalize include and exclude paths once before iterating.
+		$includes = array_map( self::class . '::trim_leading_slash', $includes );
+		$excludes = array_map( self::class . '::trim_leading_slash', $excludes );
+
 		$files = new RecursiveIteratorIterator(
 			new RecursiveCallbackFilterIterator(
 				new RecursiveDirectoryIterator( $dir, RecursiveDirectoryIterator::SKIP_DOTS | RecursiveDirectoryIterator::UNIX_PATHS | RecursiveDirectoryIterator::FOLLOW_SYMLINKS ),
 				static function ( $file, $key, $iterator ) use ( $includes, $excludes, $extensions ) {
 					/** @var RecursiveCallbackFilterIterator $iterator */
 					/** @var SplFileInfo $file */
-
-					// Normalize include and exclude paths.
-					$includes = array_map( self::class . '::trim_leading_slash', $includes );
-					$excludes = array_map( self::class . '::trim_leading_slash', $excludes );
 
 					// If no $includes is passed everything gets the weakest possible matching score.
 					$inclusion_score = empty( $includes ) ? 0.1 : static::calculateMatchScore( $file, $includes );
@@ -403,5 +426,34 @@ trait IterableCodeExtractor {
 	 */
 	protected static function trim_leading_slash( $path ) {
 		return ltrim( $path, '/' );
+	}
+
+	/**
+	 * Strips the base directory prefix from a path without modifying matching subdirectories.
+	 *
+	 * @param string $path File or directory path.
+	 * @return string Path relative to static::$dir.
+	 */
+	protected static function strip_base_dir( $path ) {
+		if ( '' === static::$dir ) {
+			return $path;
+		}
+
+		$normalized_path = Path::normalize( $path );
+		$normalized_dir  = rtrim( Path::normalize( static::$dir ), '/' );
+
+		if ( '' === $normalized_dir ) {
+			return $normalized_path;
+		}
+
+		if ( $normalized_path === $normalized_dir ) {
+			return '';
+		}
+
+		if ( 0 === strpos( $normalized_path, $normalized_dir . '/' ) ) {
+			return substr( $normalized_path, strlen( $normalized_dir ) );
+		}
+
+		return $normalized_path;
 	}
 }

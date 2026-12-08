@@ -4518,3 +4518,275 @@ Feature: Generate a POT file of a WordPress project
       msgid "Hello %s"
       msgstr ""
       """
+
+  Scenario: Omits references for theme templates and patterns with --no-location
+    Given an empty foo-theme directory
+    And an empty foo-theme/patterns directory
+    And a foo-theme/style.css file:
+      """
+      /*
+      Theme Name: Foo Theme
+      Text Domain: foo-theme
+      */
+      """
+    And a foo-theme/page-custom.php file:
+      """
+      <?php
+      /*
+      Template Name: Custom Page
+      */
+      """
+    And a foo-theme/patterns/hero.php file:
+      """
+      <?php
+      /**
+       * Title: Hero Pattern
+       * Description: Hero description
+       */
+      """
+
+    When I run `wp i18n make-pot foo-theme foo-theme.pot --no-location`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-theme.pot file should contain:
+      """
+      msgid "Custom Page"
+      """
+    And the foo-theme.pot file should contain:
+      """
+      msgid "Hero Pattern"
+      """
+    And the foo-theme.pot file should not contain:
+      """
+      #:
+      """
+
+  Scenario: Escapes quotes in POT header values
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: My "Awesome" Plugin
+       * Text Domain: foo-plugin
+       */
+      __( 'Hello', 'foo-plugin' );
+      """
+
+    When I run `wp i18n make-pot foo-plugin foo-plugin.pot`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      "Project-Id-Version: My \"Awesome\" Plugin\n"
+      """
+
+  Scenario: Extracts valid sources from a source map even when another entry fails to parse
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Foo Plugin
+       * Text Domain: foo-plugin
+       */
+      """
+    And a foo-plugin/bundle.js.map file:
+      """
+      {"version":3,"sources":["broken.ts","a.js","b.js"],"sourcesContent":["const x: string = __( 'Broken', 'foo-plugin' );","export default function a() { return __( 'From A', 'foo-plugin' ); }","export default function b() { return __( 'From B', 'foo-plugin' ); }"]}
+      """
+
+    When I run `wp i18n make-pot foo-plugin foo-plugin.pot`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      msgid "From A"
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      msgid "From B"
+      """
+
+  Scenario: Preserves line numbers, translator comments, and ignores commented/escaped Blade props and non-component tags
+    Given an empty foo-theme directory
+    And a foo-theme/style.css file:
+      """
+      /*
+      Theme Name: Foo Theme
+      Text Domain: foo-theme
+      */
+      """
+    And a foo-theme/view.blade.php file:
+      """
+      <div>
+      {{-- <x-alert :message="__('Hidden', 'foo-theme')" /> --}}
+      {{-- translators: %s: Alert target. --}}<x-alert
+          :title="__('Visible %s', 'foo-theme')"
+          ::escaped="__('Escaped attr', 'foo-theme')"
+      />
+      {{-- translators: Greeting only. --}}{{ __('Greeting', 'foo-theme') }}
+      <x-alert :title="__('Alert without comment', 'foo-theme')" />
+      <xmp :label="__('Not a component', 'foo-theme')" />
+      </div>
+      """
+
+    When I run `wp i18n make-pot foo-theme foo-theme.pot`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-theme.pot file should contain:
+      """
+      #. translators: %s: Alert target.
+      #: view.blade.php:4
+      #, php-format
+      msgid "Visible %s"
+      """
+    And the foo-theme.pot file should contain:
+      """
+      #. translators: Greeting only.
+      #: view.blade.php:7
+      msgid "Greeting"
+      """
+    And the foo-theme.pot file should contain:
+      """
+      #: view.blade.php:8
+      msgid "Alert without comment"
+      """
+    And the foo-theme.pot file should not contain:
+      """
+      #. translators: Greeting only.
+      #: view.blade.php:8
+      msgid "Alert without comment"
+      """
+    And the foo-theme.pot file should not contain:
+      """
+      msgid "Hidden"
+      """
+    And the foo-theme.pot file should not contain:
+      """
+      msgid "Escaped attr"
+      """
+    And the foo-theme.pot file should not contain:
+      """
+      msgid "Not a component"
+      """
+
+  Scenario: Selects highest-specificity include regardless of order and keeps suffix-matched descendants reachable
+    Given an empty foo-plugin directory
+    And an empty foo-plugin/src/vendor directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Foo Plugin
+       * Text Domain: foo-plugin
+       */
+      """
+    And a foo-plugin/src/vendor/file.php file:
+      """
+      <?php
+      __( 'Kept vendor file', 'foo-plugin' );
+      """
+    And a foo-plugin/src/vendor/other.php file:
+      """
+      <?php
+      __( 'Skipped vendor file', 'foo-plugin' );
+      """
+
+    When I run `wp i18n make-pot foo-plugin foo-plugin.pot --include=vendor,vendor/file.php --exclude=src/vendor`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      #: src/vendor/file.php:2
+      msgid "Kept vendor file"
+      """
+    And the foo-plugin.pot file should not contain:
+      """
+      msgid "Skipped vendor file"
+      """
+
+  Scenario: Strips only leading base directory prefix and preserves CRLF header line numbers
+    Given an empty app/nested/app directory
+    And a app/plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: App Plugin
+       * Description: App Desc
+       * Text Domain: app
+       */
+      """
+    And a app/nested/app/strings.php file:
+      """
+      <?php
+      __( 'Nested app string', 'app' );
+      """
+    And I run `php -r 'file_put_contents("app/plugin.php", str_replace("\n", "\r\n", file_get_contents("app/plugin.php")));'`
+
+    When I run `wp i18n make-pot app app.pot`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the app.pot file should contain:
+      """
+      #: plugin.php:3
+      msgid "App Plugin"
+      """
+    And the app.pot file should contain:
+      """
+      #: plugin.php:4
+      msgid "App Desc"
+      """
+    And the app.pot file should contain:
+      """
+      #: nested/app/strings.php:2
+      msgid "Nested app string"
+      """
+
+  Scenario: Continues scanning JS after malformed eval() and preserves literal property names with unrelated comments
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Foo Plugin
+       * Text Domain: foo-plugin
+       */
+      """
+    And a foo-plugin/app.js file:
+      """
+      eval( 'const broken = (' );
+      Object(u[/* __ */ 'a'])('Mangled call', 'foo-plugin');
+      Object(u[/* note */ '__'])('Literal call', 'foo-plugin');
+      __( 'After malformed eval', 'foo-plugin' );
+      """
+
+    When I run `wp i18n make-pot foo-plugin foo-plugin.pot --skip-audit`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      msgid "Mangled call"
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      msgid "Literal call"
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      msgid "After malformed eval"
+      """

@@ -57,7 +57,14 @@ final class BladeCodeExtractor extends BladeGettextExtractor {
 		WP_CLI::debug( "Parsing file {$file}", 'make-pot' );
 
 		try {
-			PhpCodeExtractor::scan( self::toPhp( $text, $options ), $translations, $options + self::$options );
+			$scan_options = $options + self::$options;
+
+			PhpCodeExtractor::scan( self::compileBladeToPhp( $text, $options ), $translations, $scan_options );
+
+			$prop_php = self::extractComponentPropExpressions( $text );
+			if ( '' !== $prop_php ) {
+				PhpCodeExtractor::scan( $prop_php, $translations, $scan_options );
+			}
 		} catch ( Exception $exception ) {
 			WP_CLI::debug(
 				sprintf(

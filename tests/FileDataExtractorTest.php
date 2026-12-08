@@ -123,4 +123,18 @@ TEXT;
 		$this->assertEquals( 'My Plugin', $headers['Plugin Name']['value'] );
 		$this->assertEquals( 3, $headers['Plugin Name']['line'] );
 	}
+
+	public function test_cr_only_line_endings_in_get_file_data_from_string(): void {
+		$text = "<?php\r/*\rTemplate Name: Custom CR Template\r*/\r";
+
+		$headers = FileDataExtractor::get_file_data_from_string(
+			$text,
+			[
+				'Template Name' => 'Template Name',
+			]
+		);
+
+		$this->assertSame( 'Custom CR Template', $headers['Template Name']['value'] );
+		$this->assertSame( 3, $headers['Template Name']['line'] );
+	}
 }

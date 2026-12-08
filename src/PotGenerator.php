@@ -25,7 +25,8 @@ class PotGenerator extends Generator {
 	 * @return void
 	 */
 	public static function setCommentBeforeHeaders( $comment ) {
-		$comments = explode( "\n", $comment );
+		static::$comments_before_headers = [];
+		$comments                        = explode( "\n", $comment );
 
 		foreach ( $comments as $line ) {
 			if ( '' !== trim( $line ) ) {
@@ -78,7 +79,7 @@ class PotGenerator extends Generator {
 		$lines = [ 'msgid ""', 'msgstr ""' ];
 
 		foreach ( $translations->getHeaders()->toArray() as $name => $value ) {
-			$lines[] = sprintf( '"%s: %s\\n"', $name, $value );
+			$lines[] = static::convertString( sprintf( "%s: %s\n", $name, $value ) );
 		}
 
 		$lines[] = '';
@@ -157,10 +158,11 @@ class PotGenerator extends Generator {
 		if ( count( $newlines ) === 1 ) {
 			$lines[] = $name . ' ' . $newlines[0];
 		} else {
-			$lines[] = $name . ' ""';
+			$continuation_prefix = 0 === strpos( $name, '#~ ' ) ? '#~ ' : '';
+			$lines[]             = $name . ' ""';
 
 			foreach ( $newlines as $line ) {
-				$lines[] = $line;
+				$lines[] = $continuation_prefix . $line;
 			}
 		}
 	}

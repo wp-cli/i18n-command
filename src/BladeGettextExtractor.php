@@ -47,22 +47,111 @@ class BladeGettextExtractor {
 	 * @return string PHP code containing the extracted expressions.
 	 */
 	protected static function extractComponentPropExpressions( $text ) {
-		$php = '';
+		$comments = [];
 
-		// Match opening (and self-closing) Blade component tags: <x-name ...> or <x-name ... />
-		// The attribute region handles quoted strings so that a '>' inside an
-		// attribute value does not end the match prematurely.
-		if ( ! preg_match_all( '/<x[-:\w]+\s+((?:[^>"\']*(?:"[^"]*"|\'[^\']*\'))*[^>"]*)\/?>/', $text, $tag_matches ) ) {
-			return $php;
+		// Capture Blade comments with their byte offsets before masking them so
+		// commented-out components are ignored without shifting offsets or line numbers,
+		// while translator comments preceding component props are preserved.
+		if ( preg_match_all( '/\{\{--(.*?)--\}\}/s', $text, $comment_matches, PREG_OFFSET_CAPTURE ) ) {
+			foreach ( $comment_matches[0] as $index => $full_match ) {
+				$comments[] = [
+					'offset'     => $full_match[1],
+					'end_offset' => $full_match[1] + strlen( $full_match[0] ),
+					'text'       => $comment_matches[1][ $index ][0],
+				];
+			}
 		}
 
-		foreach ( $tag_matches[1] as $attributes ) {
-			// Find :prop="expression" or :prop='expression' bound attributes.
-			if ( preg_match_all( '/(?<!\w):[\w.-]+=(["\'])(.*?)\1/s', $attributes, $attr_matches ) ) {
-				foreach ( $attr_matches[2] as $expression ) {
-					$php .= '<?php ' . $expression . '; ?>';
+		// Replace non-newline characters inside Blade comments with spaces so byte offsets
+		// and line numbers in $stripped remain identical to $text.
+		$stripped = preg_replace_callback(
+			'/\{\{--.*?--\}\}/s',
+			static function ( $matches ) {
+				$masked = preg_replace( '/[^\n]/', ' ', $matches[0] );
+				return is_string( $masked ) ? $masked : $matches[0];
+			},
+			$text
+		);
+		$stripped = is_string( $stripped ) ? $stripped : $text;
+
+		// Match opening (and self-closing) Blade component tags: <x-name ...> or <x:name ...>
+		// The attribute region handles quoted strings so that a '>' inside an
+		// attribute value does not end the match prematurely.
+		if ( ! preg_match_all( '/<x[-:][\w:-]*\s+((?:[^>"\']*(?:"[^"]*"|\'[^\']*\'))*[^>"]*)\/?>/', $stripped, $tag_matches, PREG_OFFSET_CAPTURE ) ) {
+			return '';
+		}
+
+		$tokens            = [];
+		$tag_start_offsets = [];
+
+		foreach ( $tag_matches[1] as $tag_index => $tag_match ) {
+			list( $attributes, $attr_region_offset ) = $tag_match;
+
+			// Find :prop="expression" or :prop='expression' bound attributes, skipping escaped ::prop bindings.
+			if ( preg_match_all( '/(?<![\w:]):[\w.-]+=(["\'])(.*?)\1/s', $attributes, $attr_matches, PREG_OFFSET_CAPTURE ) ) {
+				$tag_start_offsets[] = $tag_matches[0][ $tag_index ][1];
+				foreach ( $attr_matches[2] as $expr_match ) {
+					list( $expression, $relative_offset ) = $expr_match;
+					$offset                               = $attr_region_offset + $relative_offset;
+					$tokens[]                             = [
+						'offset' => $offset,
+						'line'   => substr_count( $stripped, "\n", 0, $offset ) + 1,
+						'code'   => '<?php ' . $expression . '; ?>',
+					];
 				}
 			}
+		}
+
+		if ( empty( $tokens ) ) {
+			return '';
+		}
+
+		// Only replay Blade comments that directly precede a component tag (only whitespace/comments between them),
+		// so comments already belonging to intervening template expressions are not reassigned to later component props.
+		foreach ( $comments as $comment ) {
+			$next_tag_offset = null;
+			foreach ( $tag_start_offsets as $tag_start_offset ) {
+				if ( $tag_start_offset >= $comment['end_offset'] ) {
+					$next_tag_offset = $tag_start_offset;
+					break;
+				}
+			}
+
+			if ( null === $next_tag_offset ) {
+				continue;
+			}
+
+			$between = substr( $stripped, $comment['end_offset'], $next_tag_offset - $comment['end_offset'] );
+			if ( '' !== trim( $between ) ) {
+				continue;
+			}
+
+			$safe_comment = str_replace( '*/', '* /', $comment['text'] );
+			$tokens[]     = [
+				'offset' => $comment['offset'],
+				'line'   => substr_count( $text, "\n", 0, $comment['offset'] ) + 1,
+				'code'   => '<?php /*' . $safe_comment . '*/ ?>',
+			];
+		}
+
+		usort(
+			$tokens,
+			static function ( $a, $b ) {
+				return $a['offset'] <=> $b['offset'];
+			}
+		);
+
+		$php          = '';
+		$current_line = 1;
+
+		foreach ( $tokens as $token ) {
+			if ( $token['line'] > $current_line ) {
+				$php         .= str_repeat( "\n", $token['line'] - $current_line );
+				$current_line = $token['line'];
+			}
+
+			$php          .= $token['code'];
+			$current_line += substr_count( $token['code'], "\n" );
 		}
 
 		return $php;

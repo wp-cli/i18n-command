@@ -542,7 +542,7 @@ class MakePotCommand extends WP_CLI_Command {
 					WP_CLI::debug( sprintf( 'Theme stylesheet: %s', $file->getRealPath() . '/style.css' ), 'make-pot' );
 
 					$this->project_type   = 'theme';
-					$this->main_file_path = $file->getRealPath();
+					$this->main_file_path = $file->getRealPath() . '/style.css';
 
 					return $theme_data;
 				}
@@ -666,7 +666,11 @@ class MakePotCommand extends WP_CLI_Command {
 			}
 
 			if ( $this->main_file_path && $this->location ) {
-				$file_reference = ltrim( str_replace( Path::normalize( "$this->source/" ), '', Path::normalize( $this->main_file_path ) ), '/' );
+				$source_prefix  = rtrim( Path::normalize( $this->source ), '/' ) . '/';
+				$normalized     = Path::normalize( $this->main_file_path );
+				$file_reference = 0 === strpos( $normalized, $source_prefix )
+					? ltrim( substr( $normalized, strlen( $source_prefix ) ), '/' )
+					: ltrim( $normalized, '/' );
 				// Add line number if available
 				if ( ! empty( $data['line'] ) ) {
 					$line_val = $data['line'];
@@ -850,11 +854,11 @@ class MakePotCommand extends WP_CLI_Command {
 					function ( $comment ) {
 						foreach ( $this->get_file_headers( $this->project_type ) as $file_header ) {
 							if ( 0 === strpos( $comment, $file_header ) ) {
-								return null;
+								return false;
 							}
 						}
 
-						return $comment;
+						return true;
 					}
 				);
 

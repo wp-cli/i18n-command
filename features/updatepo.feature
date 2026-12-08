@@ -1199,3 +1199,88 @@ Feature: Update existing PO files from a POT file
 
     When I run `chmod 644 foo-plugin/foo-plugin.pot`
     Then STDERR should be empty
+
+  Scenario: Updates msgid_plural when changed in the POT file
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.pot file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "X-Domain: foo-plugin\n"
+
+      #: foo-plugin.php:1
+      msgid "%d cat"
+      msgid_plural "%d felines"
+      msgstr[0] ""
+      msgstr[1] ""
+      """
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+      "X-Domain: foo-plugin\n"
+
+      #: foo-plugin.php:1
+      msgid "%d cat"
+      msgid_plural "%d cats"
+      msgstr[0] "%d Katze"
+      msgstr[1] "%d Katzen"
+      """
+
+    When I run `wp i18n update-po foo-plugin/foo-plugin.pot`
+    Then STDOUT should be:
+      """
+      Success: Updated 1 file.
+      """
+    And STDERR should be empty
+    And the foo-plugin/foo-plugin-de_DE.po file should contain:
+      """
+      #: foo-plugin.php:1
+      msgid "%d cat"
+      msgid_plural "%d felines"
+      msgstr[0] "%d Katze"
+      msgstr[1] "%d Katzen"
+      """
+
+  Scenario: Reports file as updated when entry flags change
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.pot file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "X-Domain: foo-plugin\n"
+
+      #: foo-plugin.php:1
+      #, php-format
+      msgid "Hello %s"
+      msgstr ""
+      """
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "X-Domain: foo-plugin\n"
+
+      #: foo-plugin.php:1
+      msgid "Hello %s"
+      msgstr "Hallo %s"
+      """
+
+    When I run `wp i18n update-po foo-plugin/foo-plugin.pot`
+    Then STDOUT should be:
+      """
+      Success: Updated 1 file.
+      """
+    And STDERR should be empty
+    And the foo-plugin/foo-plugin-de_DE.po file should contain:
+      """
+      #, php-format
+      """
+

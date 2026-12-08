@@ -91,8 +91,10 @@ class Translations extends GettextTranslations {
 		/** @var static $translations */
 		$translations = $loader->loadString( $content, static::create() );
 
-		// One msgid line belongs to the header entry.
-		$entries = (int) preg_match_all( '/^(#~\s*)?msgid\s/m', $content ) - 1;
+		// Only subtract the header entry when the file actually contains one.
+		$normalized = ltrim( $content, "\xEF\xBB\xBF \t\r\n" );
+		$has_header = 1 === preg_match( '/(?:\A|\R\R)(?:#[^\r\n]*\R)*msgid\s+""\h*\R\h*msgstr\s/', $normalized ) ? 1 : 0;
+		$entries    = (int) preg_match_all( '/^(#~\s*)?msgid\s/m', $content ) - $has_header;
 
 		if ( $entries <= count( $translations ) ) {
 			return $translations;

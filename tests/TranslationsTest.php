@@ -151,6 +151,36 @@ PO
 		);
 	}
 
+	public function test_merges_duplicate_entries_without_header_entry(): void {
+		$translations = Translations::fromPoString(
+			<<<'PO'
+#: a.php:1
+msgid "Hello"
+msgstr ""
+
+#. A comment
+#: b.php:2
+msgid "Hello"
+msgstr "Hello (DE)"
+
+PO
+		);
+
+		$this->assertCount( 1, $translations );
+
+		$translation = $translations->find( null, 'Hello' );
+		$this->assertNotNull( $translation );
+		$this->assertSame( 'Hello (DE)', $translation->getTranslation() );
+		$this->assertSame( [ 'A comment' ], $translation->getExtractedComments()->toArray() );
+		$this->assertSame(
+			[
+				[ 'a.php', 1 ],
+				[ 'b.php', 2 ],
+			],
+			Translations::getReferenceList( $translation )
+		);
+	}
+
 	public function test_throws_for_files_that_cannot_be_read(): void {
 		$this->expectException( RuntimeException::class );
 

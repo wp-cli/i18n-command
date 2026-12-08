@@ -187,7 +187,12 @@ class UpdatePoCommand extends WP_CLI_Command {
 
 		foreach ( $pot_translations as $pot_entry ) {
 			/** @var Translation $pot_entry */
-			$merged->addOrMerge( clone $pot_entry, $strategy );
+			$entry = $merged->addOrMerge( clone $pot_entry, $strategy );
+
+			$pot_plural = $pot_entry->getPlural();
+			if ( Translations::hasValue( $pot_plural ) && $entry->getPlural() !== $pot_plural ) {
+				$entry->setPlural( (string) $pot_plural );
+			}
 		}
 
 		return $merged;
@@ -227,8 +232,8 @@ class UpdatePoCommand extends WP_CLI_Command {
 	 * @return bool True if translations differ, false otherwise.
 	 */
 	private function translations_differ( Translations $original, Translations $updated ) {
-		// Quick check: if counts differ, they're different.
-		if ( count( $original ) !== count( $updated ) ) {
+		// Quick check: if counts or text domains differ, they're different.
+		if ( count( $original ) !== count( $updated ) || $original->getDomain() !== $updated->getDomain() ) {
 			return true;
 		}
 
@@ -251,6 +256,11 @@ class UpdatePoCommand extends WP_CLI_Command {
 				return true;
 			}
 
+			// Compare plural original string (msgid_plural).
+			if ( $translation->getPlural() !== $updated_translation->getPlural() ) {
+				return true;
+			}
+
 			// Compare whether the entries are obsolete.
 			if ( $translation->isDisabled() !== $updated_translation->isDisabled() ) {
 				return true;
@@ -261,6 +271,11 @@ class UpdatePoCommand extends WP_CLI_Command {
 			$updated_plurals  = $updated_translation->getPluralTranslations();
 
 			if ( $original_plurals !== $updated_plurals ) {
+				return true;
+			}
+
+			// Compare flags.
+			if ( $translation->getFlags()->toArray() !== $updated_translation->getFlags()->toArray() ) {
 				return true;
 			}
 

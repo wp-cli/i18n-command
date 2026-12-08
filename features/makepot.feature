@@ -4657,7 +4657,12 @@ Feature: Generate a POT file of a WordPress project
       """
     And the foo-theme.pot file should contain:
       """
-
+      #: view.blade.php:8
+      msgid "Alert without comment"
+      """
+    And the foo-theme.pot file should not contain:
+      """
+      #. translators: Greeting only.
       #: view.blade.php:8
       msgid "Alert without comment"
       """

@@ -389,3 +389,72 @@ Feature: Audit strings in a WordPress project
       "file": "theme-a/index.php"
       """
     And STDERR should be empty
+
+  Scenario: Preserves path "0" in --include and --exclude selectors
+    Given an empty foo-plugin directory
+    And an empty foo-plugin/0 directory
+    And an empty foo-plugin/other directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Foo Plugin
+       * Text Domain: foo-plugin
+       */
+      """
+    And a foo-plugin/0/zero.php file:
+      """
+      <?php
+      __( 'Zero %s', 'foo-plugin' );
+      """
+    And a foo-plugin/other/other.php file:
+      """
+      <?php
+      __( 'Other %s', 'foo-plugin' );
+      """
+
+    When I run `wp i18n audit foo-plugin --include=0 --format=json`
+    Then STDOUT should contain:
+      """
+      "file": "0/zero.php"
+      """
+    And STDOUT should not contain:
+      """
+      other/other.php
+      """
+    And STDERR should be empty
+
+    When I run `wp i18n audit foo-plugin --exclude=0 --format=json`
+    Then STDOUT should contain:
+      """
+      "file": "other/other.php"
+      """
+    And STDOUT should not contain:
+      """
+      0/zero.php
+      """
+    And STDERR should be empty
+
+  Scenario: Explicit --exclude takes precedence over matching --include despite default exclusions
+    Given an empty foo-plugin directory
+    And an empty foo-plugin/vendor directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Foo Plugin
+       * Text Domain: foo-plugin
+       */
+      """
+    And a foo-plugin/vendor/lib.php file:
+      """
+      <?php
+      __( 'Vendor %s', 'foo-plugin' );
+      """
+
+    When I run `wp i18n audit foo-plugin --include=vendor/lib.php --exclude=vendor/lib.php --format=json`
+    Then STDOUT should be:
+      """
+      []
+      """
+    And STDERR should be empty

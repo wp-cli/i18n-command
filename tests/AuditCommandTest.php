@@ -104,6 +104,59 @@ class AuditCommandTest extends TestCase {
 		$this->assertSame( [], $decoded );
 	}
 
+	public function test_include_unslashes_paths_and_limits_scanned_files(): void {
+		mkdir( $this->dir . '/included' );
+		mkdir( $this->dir . '/other' );
+
+		file_put_contents(
+			$this->dir . '/foo-plugin.php',
+			"<?php\n/**\n * Plugin Name: Foo Plugin\n * Text Domain: foo-plugin\n */\n"
+		);
+		file_put_contents(
+			$this->dir . '/included/file.php',
+			"<?php\n__( 'Included %s', 'foo-plugin' );\n"
+		);
+		file_put_contents(
+			$this->dir . '/other/file.php',
+			"<?php\n__( 'Other %s', 'foo-plugin' );\n"
+		);
+
+		$output  = $this->run_audit(
+			[ $this->dir ],
+			[
+				'include' => '/included/',
+				'format'  => 'json',
+			]
+		);
+		$decoded = json_decode( trim( $output ), true );
+		$this->assertIsArray( $decoded );
+		$this->assertCount( 1, $decoded );
+		$this->assertIsArray( $decoded[0] );
+		$this->assertSame( 'included/file.php', $decoded[0]['file'] );
+	}
+
+	public function test_nested_theme_detection_sets_stylesheet_path(): void {
+		mkdir( $this->dir . '/theme-a' );
+		file_put_contents(
+			$this->dir . '/theme-a/style.css',
+			"/*\nTheme Name: Theme A\nText Domain: theme-a\n*/\n"
+		);
+		file_put_contents(
+			$this->dir . '/theme-a/index.php',
+			"<?php\n__( 'Hello %s', 'theme-a' );\n"
+		);
+
+		$output  = $this->run_audit(
+			[ $this->dir ],
+			[ 'format' => 'json' ]
+		);
+		$decoded = json_decode( trim( $output ), true );
+		$this->assertIsArray( $decoded );
+		$this->assertCount( 1, $decoded );
+		$this->assertIsArray( $decoded[0] );
+		$this->assertSame( 'theme-a/index.php', $decoded[0]['file'] );
+	}
+
 	public function test_json_format_outputs_empty_array_when_no_issues(): void {
 		file_put_contents(
 			$this->dir . '/foo-plugin.php',

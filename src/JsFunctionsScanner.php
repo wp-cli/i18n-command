@@ -117,7 +117,7 @@ final class JsFunctionsScanner {
 					return;
 				}
 
-				$callee = $this->resolveExpressionCallee( $node );
+				$callee = $this->resolveExpressionCallee( $node, $functions );
 
 				if ( ! is_array( $callee ) || ! isset( $callee['name'] ) || ! is_string( $callee['name'] ) || ! isset( $functions[ $callee['name'] ] ) ) {
 					return;
@@ -420,11 +420,12 @@ final class JsFunctionsScanner {
 	/**
 	 * Resolve the callee of a call expression using known formats.
 	 *
-	 * @param Node\CallExpression $node The call expression whose callee to resolve.
+	 * @param Node\CallExpression  $node      The call expression whose callee to resolve.
+	 * @param array<mixed>        $functions Optional map of configured function names.
 	 *
 	 * @return array<string, mixed>|bool Array containing the name and comments of the identifier if resolved. False if not.
 	 */
-	private function resolveExpressionCallee( Node\CallExpression $node ) {
+	private function resolveExpressionCallee( Node\CallExpression $node, array $functions = [] ) {
 		$callee = $node->getCallee();
 
 		// If the callee is a simple identifier it can simply be returned.
@@ -486,9 +487,14 @@ final class JsFunctionsScanner {
 
 				// Matches mangled webpack statement:
 				// Object(_wordpress_i18n__WEBPACK_IMPORTED_MODULE_7__[/* __ */ "a"])( "translation" );
+				// Only override the literal property name when the comment names a configured function
+				// so unrelated comments (e.g. /* note */ "__") do not clobber valid property names.
 				$leading_property_comments = $property->getLeadingComments();
 				if ( count( $leading_property_comments ) === 1 && $leading_property_comments[0]->getKind() === 'multiline' ) {
-					$name = trim( $leading_property_comments[0]->getText() );
+					$comment_name = trim( $leading_property_comments[0]->getText() );
+					if ( empty( $functions ) || isset( $functions[ $comment_name ] ) ) {
+						$name = $comment_name;
+					}
 				}
 
 				return [

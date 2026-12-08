@@ -280,25 +280,37 @@ trait IterableCodeExtractor {
 		$root_relative_path = static::strip_base_dir( $dir->getPathname() );
 		$root_relative_path = static::trim_leading_slash( $root_relative_path );
 
-		foreach ( $matchers as $path_or_file ) {
-			// If the matcher contains no wildcards and the path matches the start of the matcher.
-			if (
-				'' !== $root_relative_path &&
-				false === strpos( $path_or_file, '*' ) &&
-				0 === strpos( $path_or_file . '/', $root_relative_path )
-			) {
-				return true;
+		// Build all segment-aligned suffixes (e.g. "src/vendor" -> ["src/vendor", "vendor"])
+		// to align with calculateMatchScore()'s (^|/) suffix matching so winning descendants stay reachable.
+		$candidates = [];
+		if ( '' !== $root_relative_path ) {
+			$parts      = explode( '/', $root_relative_path );
+			$part_count = count( $parts );
+			for ( $i = 0; $i < $part_count; $i++ ) {
+				$candidates[] = implode( '/', array_slice( $parts, $i ) );
 			}
+		}
 
+		foreach ( $matchers as $path_or_file ) {
 			$base = current( explode( '*', $path_or_file ) );
 
-			// If start of the path matches the start of the matcher until the first wildcard.
-			// Or the start of the matcher until the first wildcard matches the start of the path.
-			if (
-				( '' !== $root_relative_path && 0 === strpos( $base, $root_relative_path ) ) ||
-				( '' !== $base && 0 === strpos( $root_relative_path, $base ) )
-			) {
-				return true;
+			foreach ( $candidates as $candidate ) {
+				// If the matcher contains no wildcards and the candidate matches the start of the matcher.
+				if (
+					false === strpos( $path_or_file, '*' ) &&
+					0 === strpos( $path_or_file . '/', $candidate . '/' )
+				) {
+					return true;
+				}
+
+				// If start of the candidate matches the start of the matcher until the first wildcard.
+				// Or the start of the matcher until the first wildcard matches the start of the candidate.
+				if (
+					0 === strpos( $base, $candidate ) ||
+					( '' !== $base && 0 === strpos( $candidate, $base ) )
+				) {
+					return true;
+				}
 			}
 		}
 

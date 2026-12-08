@@ -4614,7 +4614,7 @@ Feature: Generate a POT file of a WordPress project
       msgid "From B"
       """
 
-  Scenario: Preserves line numbers and ignores commented Blade components
+  Scenario: Preserves line numbers, translator comments, and ignores commented/escaped Blade props and non-component tags
     Given an empty foo-theme directory
     And a foo-theme/style.css file:
       """
@@ -4627,9 +4627,11 @@ Feature: Generate a POT file of a WordPress project
       """
       <div>
       {{-- <x-alert :message="__('Hidden', 'foo-theme')" /> --}}
-      <x-alert
-          :title="__('Visible title', 'foo-theme')"
+      {{-- translators: %s: Alert target. --}}<x-alert
+          :title="__('Visible %s', 'foo-theme')"
+          ::escaped="__('Escaped attr', 'foo-theme')"
       />
+      <xmp :label="__('Not a component', 'foo-theme')" />
       </div>
       """
 
@@ -4640,11 +4642,131 @@ Feature: Generate a POT file of a WordPress project
       """
     And the foo-theme.pot file should contain:
       """
+      #. translators: %s: Alert target.
       #: view.blade.php:4
-      msgid "Visible title"
+      msgid "Visible %s"
       """
     And the foo-theme.pot file should not contain:
       """
       msgid "Hidden"
       """
+    And the foo-theme.pot file should not contain:
+      """
+      msgid "Escaped attr"
+      """
+    And the foo-theme.pot file should not contain:
+      """
+      msgid "Not a component"
+      """
 
+  Scenario: Selects highest-specificity include regardless of order and keeps suffix-matched descendants reachable
+    Given an empty foo-plugin directory
+    And an empty foo-plugin/src/vendor directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Foo Plugin
+       * Text Domain: foo-plugin
+       */
+      """
+    And a foo-plugin/src/vendor/file.php file:
+      """
+      <?php
+      __( 'Kept vendor file', 'foo-plugin' );
+      """
+    And a foo-plugin/src/vendor/other.php file:
+      """
+      <?php
+      __( 'Skipped vendor file', 'foo-plugin' );
+      """
+
+    When I run `wp i18n make-pot foo-plugin foo-plugin.pot --include=vendor,vendor/file.php --exclude=src/vendor`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      #: src/vendor/file.php:2
+      msgid "Kept vendor file"
+      """
+    And the foo-plugin.pot file should not contain:
+      """
+      msgid "Skipped vendor file"
+      """
+
+  Scenario: Strips only leading base directory prefix and preserves CRLF header line numbers
+    Given an empty app/nested/app directory
+    And a app/plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: App Plugin
+       * Description: App Desc
+       * Text Domain: app
+       */
+      """
+    And a app/nested/app/strings.php file:
+      """
+      <?php
+      __( 'Nested app string', 'app' );
+      """
+    And I run `php -r 'file_put_contents("app/plugin.php", str_replace("\n", "\r\n", file_get_contents("app/plugin.php")));'`
+
+    When I run `wp i18n make-pot app app.pot`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the app.pot file should contain:
+      """
+      #: plugin.php:3
+      msgid "App Plugin"
+      """
+    And the app.pot file should contain:
+      """
+      #: plugin.php:4
+      msgid "App Desc"
+      """
+    And the app.pot file should contain:
+      """
+      #: nested/app/strings.php:2
+      msgid "Nested app string"
+      """
+
+  Scenario: Continues scanning JS after malformed eval() and preserves literal property names with unrelated comments
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Foo Plugin
+       * Text Domain: foo-plugin
+       */
+      """
+    And a foo-plugin/app.js file:
+      """
+      eval( 'const broken = (' );
+      Object(u[/* __ */ 'a'])('Mangled call', 'foo-plugin');
+      Object(u[/* note */ '__'])('Literal call', 'foo-plugin');
+      __( 'After malformed eval', 'foo-plugin' );
+      """
+
+    When I run `wp i18n make-pot foo-plugin foo-plugin.pot --skip-audit`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      msgid "Mangled call"
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      msgid "Literal call"
+      """
+    And the foo-plugin.pot file should contain:
+      """
+      msgid "After malformed eval"
+      """

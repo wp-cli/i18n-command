@@ -47,12 +47,27 @@ class BladeGettextExtractor {
 	 * @return string PHP code containing the extracted expressions.
 	 */
 	protected static function extractComponentPropExpressions( $text ) {
-		// Replace Blade comments with matching newlines so commented-out components
-		// are ignored without shifting line numbers.
+		$comments = [];
+
+		// Capture Blade comments with their byte offsets before masking them so
+		// commented-out components are ignored without shifting offsets or line numbers,
+		// while translator comments preceding component props are preserved.
+		if ( preg_match_all( '/\{\{--(.*?)--\}\}/s', $text, $comment_matches, PREG_OFFSET_CAPTURE ) ) {
+			foreach ( $comment_matches[0] as $index => $full_match ) {
+				$comments[] = [
+					'offset' => $full_match[1],
+					'text'   => $comment_matches[1][ $index ][0],
+				];
+			}
+		}
+
+		// Replace non-newline characters inside Blade comments with spaces so byte offsets
+		// and line numbers in $stripped remain identical to $text.
 		$stripped = preg_replace_callback(
 			'/\{\{--.*?--\}\}/s',
 			static function ( $matches ) {
-				return str_repeat( "\n", substr_count( $matches[0], "\n" ) );
+				$masked = preg_replace( '/[^\n]/', ' ', $matches[0] );
+				return is_string( $masked ) ? $masked : $matches[0];
 			},
 			$text
 		);
@@ -65,8 +80,7 @@ class BladeGettextExtractor {
 			return '';
 		}
 
-		$php          = '';
-		$current_line = 1;
+		$tokens = [];
 
 		foreach ( $tag_matches[1] as $tag_match ) {
 			list( $attributes, $attr_region_offset ) = $tag_match;
@@ -75,17 +89,47 @@ class BladeGettextExtractor {
 			if ( preg_match_all( '/(?<![\w:]):[\w.-]+=(["\'])(.*?)\1/s', $attributes, $attr_matches, PREG_OFFSET_CAPTURE ) ) {
 				foreach ( $attr_matches[2] as $expr_match ) {
 					list( $expression, $relative_offset ) = $expr_match;
-					$target_line                          = substr_count( $stripped, "\n", 0, $attr_region_offset + $relative_offset ) + 1;
-
-					if ( $target_line > $current_line ) {
-						$php         .= str_repeat( "\n", $target_line - $current_line );
-						$current_line = $target_line;
-					}
-
-					$php          .= '<?php ' . $expression . '; ?>';
-					$current_line += substr_count( $expression, "\n" );
+					$offset                               = $attr_region_offset + $relative_offset;
+					$tokens[]                             = [
+						'offset' => $offset,
+						'line'   => substr_count( $stripped, "\n", 0, $offset ) + 1,
+						'code'   => '<?php ' . $expression . '; ?>',
+					];
 				}
 			}
+		}
+
+		if ( empty( $tokens ) ) {
+			return '';
+		}
+
+		foreach ( $comments as $comment ) {
+			$safe_comment = str_replace( '*/', '* /', $comment['text'] );
+			$tokens[]     = [
+				'offset' => $comment['offset'],
+				'line'   => substr_count( $text, "\n", 0, $comment['offset'] ) + 1,
+				'code'   => '<?php /*' . $safe_comment . '*/ ?>',
+			];
+		}
+
+		usort(
+			$tokens,
+			static function ( $a, $b ) {
+				return $a['offset'] <=> $b['offset'];
+			}
+		);
+
+		$php          = '';
+		$current_line = 1;
+
+		foreach ( $tokens as $token ) {
+			if ( $token['line'] > $current_line ) {
+				$php         .= str_repeat( "\n", $token['line'] - $current_line );
+				$current_line = $token['line'];
+			}
+
+			$php          .= $token['code'];
+			$current_line += substr_count( $token['code'], "\n" );
 		}
 
 		return $php;

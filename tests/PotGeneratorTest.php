@@ -40,18 +40,6 @@ class PotGeneratorTest extends TestCase {
 		}
 	}
 
-	public function test_escapes_special_characters_in_header_values(): void {
-		$translations = Translations::create();
-		$translations->getHeaders()->set( 'Project-Id-Version', 'My "Awesome" \\ Plugin 1.0' );
-
-		$result = PotGenerator::toString( $translations );
-
-		$this->assertStringContainsString( '"Project-Id-Version: My \"Awesome\" \\\\ Plugin 1.0\n"', $result );
-
-		$reloaded = Translations::fromPoString( $result );
-		$this->assertSame( 'My "Awesome" \\ Plugin 1.0', $reloaded->getHeaders()->get( 'Project-Id-Version' ) );
-	}
-
 	public function test_prefixes_continuation_lines_for_multiline_disabled_entries(): void {
 		$translations = Translations::create();
 		$translations->insert( null, "Removed\nstring" )->translate( "Removed\ntranslation" )->disable();

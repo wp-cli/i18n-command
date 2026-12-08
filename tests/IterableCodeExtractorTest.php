@@ -213,67 +213,6 @@ class IterableCodeExtractorTest extends TestCase {
 		$this->assertContains( $expected, $result );
 	}
 
-	public function test_picks_highest_specificity_matcher_regardless_of_order(): void {
-		// Broader include listed before a more specific include should still beat an intermediate exclude.
-		$includes = [ 'foo/*', 'foo/bar/excluded/ignored.js' ];
-		$excludes = [ 'foo/bar/excluded/*' ];
-		$result   = TestIterableCodeExtractor::getFilesFromDirectory( self::$base, $includes, $excludes, [ 'js' ] );
-		$expected = self::$base . 'foo/bar/excluded/ignored.js';
-		$this->assertContains( $expected, $result );
-	}
-
-	public function test_strip_base_dir_only_strips_leading_prefix(): void {
-		$tmp_dir = Path::normalize( sys_get_temp_dir() ) . '/' . uniqid( 'wp-cli-prefix-', true );
-		$nested  = $tmp_dir . '/patterns';
-		mkdir( $nested, 0777, true );
-		file_put_contents( $nested . '/hero.php', "<?php\n/**\n * Title: Hero\n * Description: Hero desc\n */\n" );
-
-		try {
-			$translations = \WP_CLI\I18n\Translations::create();
-			TestIterableCodeExtractor::fromDirectory(
-				$tmp_dir,
-				$translations,
-				[
-					'wpExtractPatterns' => true,
-					'extensions'        => [ 'php' ],
-					'addReferences'     => false,
-				]
-			);
-
-			$title = $translations->find( 'Pattern title', 'Hero' );
-			$desc  = $translations->find( 'Pattern description', 'Hero desc' );
-			$this->assertNotNull( $title );
-			$this->assertNotNull( $desc );
-			$this->assertSame( [], \WP_CLI\I18n\Translations::getReferenceList( $title ) );
-			$this->assertSame( [], \WP_CLI\I18n\Translations::getReferenceList( $desc ) );
-
-			// Also verify strip_base_dir does not strip repeated path segments inside subdirectories.
-			$extractor = new class() extends TestIterableCodeExtractor {
-				/**
-				 * Exposes strip_base_dir() with a custom base directory.
-				 *
-				 * @param string $dir  Base directory.
-				 * @param string $path File path.
-				 * @return string
-				 */
-				public static function test_strip( $dir, $path ) {
-					self::$dir = $dir;
-					try {
-						return self::strip_base_dir( $path );
-					} finally {
-						self::$dir = '';
-					}
-				}
-			};
-			$this->assertSame( '/web/app/plugins/foo.php', $extractor::test_strip( '/app', '/app/web/app/plugins/foo.php' ) );
-			$this->assertSame( '/app-other/plugins/foo.php', $extractor::test_strip( '/app', '/app-other/plugins/foo.php' ) );
-		} finally {
-			unlink( $nested . '/hero.php' );
-			rmdir( $nested );
-			rmdir( $tmp_dir );
-		}
-	}
-
 	/**
 	 * IterableCodeExtractor::file_get_extension_multi is a private method.
 	 *

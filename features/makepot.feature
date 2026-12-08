@@ -4631,6 +4631,8 @@ Feature: Generate a POT file of a WordPress project
           :title="__('Visible %s', 'foo-theme')"
           ::escaped="__('Escaped attr', 'foo-theme')"
       />
+      {{-- translators: Greeting only. --}}{{ __('Greeting', 'foo-theme') }}
+      <x-alert :title="__('Alert without comment', 'foo-theme')" />
       <xmp :label="__('Not a component', 'foo-theme')" />
       </div>
       """
@@ -4646,6 +4648,18 @@ Feature: Generate a POT file of a WordPress project
       #: view.blade.php:4
       #, php-format
       msgid "Visible %s"
+      """
+    And the foo-theme.pot file should contain:
+      """
+      #. translators: Greeting only.
+      #: view.blade.php:7
+      msgid "Greeting"
+      """
+    And the foo-theme.pot file should contain:
+      """
+
+      #: view.blade.php:8
+      msgid "Alert without comment"
       """
     And the foo-theme.pot file should not contain:
       """

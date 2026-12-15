@@ -89,7 +89,7 @@ final class ThemeJsonExtractor extends JsonSchemaExtractor {
 		$translation = $translations->insert( $context, 'on' );
 		$comment     = sprintf(
 			"translators: If there are characters in your language that are not supported by %s, translate this to 'off'. Do not translate into your own language.",
-			$font_name
+			str_replace( [ "\r\n", "\r", "\n" ], ' ', $font_name )
 		);
 
 		if ( ! in_array( $comment, $translation->getExtractedComments()->toArray(), true ) ) {

@@ -4158,6 +4158,12 @@ Feature: Generate a POT file of a WordPress project
                 "name": "System Sans",
                 "slug": "system-sans",
                 "fontFamily": "-apple-system, BlinkMacSystemFont, sans-serif"
+              },
+              {
+                "name": "System Serif",
+                "slug": "system-serif",
+                "fontFamily": "Georgia, serif",
+                "fontFace": []
               }
             ]
           },
@@ -4191,6 +4197,17 @@ Feature: Generate a POT file of a WordPress project
           "typography": {
             "fontFamilies": [
               {
+                "name": "DM Sans",
+                "slug": "dm-sans",
+                "fontFamily": "\"DM Sans\", sans-serif",
+                "fontFace": [
+                  {
+                    "fontFamily": "DM Sans",
+                    "src": [ "file:./assets/fonts/dm-sans.woff2" ]
+                  }
+                ]
+              },
+              {
                 "name": "Instrument Serif",
                 "slug": "instrument-serif",
                 "fontFamily": "\"Instrument Serif\", serif",
@@ -4217,6 +4234,7 @@ Feature: Generate a POT file of a WordPress project
       """
       #. translators: If there are characters in your language that are not supported by DM Sans, translate this to 'off'. Do not translate into your own language.
       #: theme.json
+      #: styles/editorial.json
       msgctxt "DM Sans font: on or off"
       msgid "on"
       msgstr ""
@@ -4248,6 +4266,10 @@ Feature: Generate a POT file of a WordPress project
     And the foo-theme/foo-theme.pot file should not contain:
       """
       msgctxt "System Sans font: on or off"
+      """
+    And the foo-theme/foo-theme.pot file should not contain:
+      """
+      msgctxt "System Serif font: on or off"
       """
 
   Scenario: Extract strings from the patterns directory

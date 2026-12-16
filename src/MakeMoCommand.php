@@ -106,19 +106,14 @@ class MakeMoCommand extends WP_CLI_Command {
 			// Remove JS-only strings from MO files to keep them small.
 			$this->remove_js_only_strings( $translations );
 
-			$generator = ( new MoGenerator() )->includeHeaders();
-
+			// Handle fuzzy translations here, as the MoGenerator default differs between gettext/gettext versions.
 			if ( $include_fuzzy ) {
-				// Newer gettext/gettext versions skip fuzzy translations unless asked not to.
-				if ( method_exists( $generator, 'includeFuzzy' ) ) {
-					$generator->includeFuzzy();
-				}
+				$this->unflag_fuzzy_strings( $translations );
 			} else {
-				// Older gettext/gettext versions include fuzzy translations, so remove them here.
 				$this->remove_fuzzy_strings( $translations );
 			}
 
-			if ( ! $generator->generateFile( $translations, $destination_file ) ) {
+			if ( ! ( new MoGenerator() )->includeHeaders()->generateFile( $translations, $destination_file ) ) {
 				WP_CLI::warning( sprintf( 'Could not create file %s', $destination_file ) );
 				continue;
 			}
@@ -139,6 +134,19 @@ class MakeMoCommand extends WP_CLI_Command {
 			if ( $translation->getFlags()->has( 'fuzzy' ) ) {
 				$translations->remove( $translation );
 			}
+		}
+	}
+
+	/**
+	 * Removes the fuzzy flag from translations, so that they are included like msgfmt --use-fuzzy does.
+	 *
+	 * Only changes the translations in memory, not the PO file.
+	 *
+	 * @param Translations $translations The translations instance to change.
+	 */
+	protected function unflag_fuzzy_strings( Translations $translations ): void {
+		foreach ( $translations->getTranslations() as $translation ) {
+			$translation->getFlags()->delete( 'fuzzy' );
 		}
 	}
 }

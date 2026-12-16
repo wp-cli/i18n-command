@@ -19,6 +19,13 @@ class MakeJsonCommand extends WP_CLI_Command {
 	protected $json_options = 0;
 
 	/**
+	 * Whether to include translations flagged as fuzzy.
+	 *
+	 * @var bool
+	 */
+	protected $include_fuzzy = false;
+
+	/**
 	 * Extract JavaScript strings from PO files and add them to individual JSON files.
 	 *
 	 * For JavaScript internationalization purposes, WordPress requires translations to be split up into
@@ -47,6 +54,9 @@ class MakeJsonCommand extends WP_CLI_Command {
 	 * [--use-map=<paths_or_maps>]
 	 * : Whether to use a mapping file for the strings, as a JSON value, array to specify multiple.
 	 * Each element can either be a string (file path) or object (map).
+	 *
+	 * [--use-fuzzy]
+	 * : Include translations flagged as fuzzy. By default, they are skipped, as msgfmt does.
 	 *
 	 * ## EXAMPLES
 	 *
@@ -107,6 +117,8 @@ class MakeJsonCommand extends WP_CLI_Command {
 		if ( Utils\get_flag_value( $assoc_args_simple, 'pretty-print', false ) ) {
 			$this->json_options |= JSON_PRETTY_PRINT;
 		}
+
+		$this->include_fuzzy = (bool) Utils\get_flag_value( $assoc_args_simple, 'use-fuzzy', false );
 
 		$source = realpath( $args[0] );
 
@@ -273,6 +285,11 @@ class MakeJsonCommand extends WP_CLI_Command {
 				continue;
 			}
 
+			// Same for fuzzy translations, unless they are explicitly included.
+			if ( ! $this->include_fuzzy && $translation->getFlags()->has( 'fuzzy' ) ) {
+				continue;
+			}
+
 			// Find all unique sources this translation originates from.
 			$sources = array_map(
 				static function ( $reference ) use ( $extensions ) {
@@ -400,8 +417,9 @@ class MakeJsonCommand extends WP_CLI_Command {
 				$translations,
 				$destination_file,
 				[
-					'json'   => $this->json_options,
-					'source' => $file,
+					'json'         => $this->json_options,
+					'source'       => $file,
+					'includeFuzzy' => $this->include_fuzzy,
 				]
 			);
 

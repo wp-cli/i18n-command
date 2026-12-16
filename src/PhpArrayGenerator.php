@@ -17,6 +17,7 @@ class PhpArrayGenerator extends Generator {
 	public static $options = [
 		'includeHeaders' => false,
 		'prettyPrint'    => false,
+		'includeFuzzy'   => false,
 	];
 
 	/**
@@ -45,8 +46,9 @@ class PhpArrayGenerator extends Generator {
 		$options += static::$options;
 
 		$include_headers = isset( $options['includeHeaders'] ) ? (bool) $options['includeHeaders'] : false;
+		$include_fuzzy   = isset( $options['includeFuzzy'] ) ? (bool) $options['includeFuzzy'] : false;
 
-		return static::toArray( $translations, $include_headers );
+		return static::toArray( $translations, $include_headers, false, $include_fuzzy );
 	}
 
 	/**
@@ -54,11 +56,12 @@ class PhpArrayGenerator extends Generator {
 	 *
 	 * @param Translations $translations
 	 * @param bool         $include_headers
-	 * @param bool         $force_array Unused.
+	 * @param bool         $force_array   Unused.
+	 * @param bool         $include_fuzzy Whether to include translations flagged as fuzzy, like msgfmt --use-fuzzy.
 	 *
 	 * @return array<string, mixed>
 	 */
-	protected static function toArray( Translations $translations, $include_headers, $force_array = false ) {
+	protected static function toArray( Translations $translations, $include_headers, $force_array = false, $include_fuzzy = false ) {
 		$messages = [];
 
 		$result = [
@@ -92,6 +95,11 @@ class PhpArrayGenerator extends Generator {
 		 */
 		foreach ( $translations as $translation ) {
 			if ( $translation->isDisabled() || null === $translation->getTranslation() || '' === $translation->getTranslation() ) {
+				continue;
+			}
+
+			// Like msgfmt, skip fuzzy translations: they are often outdated, e.g. after msgmerge.
+			if ( ! $include_fuzzy && $translation->getFlags()->has( 'fuzzy' ) ) {
 				continue;
 			}
 

@@ -1227,3 +1227,100 @@ Feature: Split PO files into JSON files.
       """
       "source":"app.js$1"
       """
+
+  Scenario: Excludes fuzzy translations
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "MIME-Version: 1.0\n"
+      "Content-Type: text/plain; charset=UTF-8\n"
+      "Content-Transfer-Encoding: 8bit\n"
+      "X-Domain: foo-plugin\n"
+      "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+      #: script.js:5
+      msgid "Script"
+      msgstr "Skript"
+
+      #: script.js:10
+      #, fuzzy
+      #| msgid "Close"
+      msgid "Close window"
+      msgstr "Schließen"
+
+      #: fuzzy.js:5
+      #, fuzzy
+      #| msgid "Open"
+      msgid "Open window"
+      msgstr "Öffnen"
+      """
+
+    When I run `wp i18n make-json foo-plugin`
+    Then STDOUT should contain:
+      """
+      Success: Created 1 file.
+      """
+    And the return code should be 0
+    And the foo-plugin/foo-plugin-de_DE-9a9569e9d73f33740eada95275da7f30.json file should contain:
+      """
+      "Script":["Skript"]
+      """
+    And the foo-plugin/foo-plugin-de_DE-9a9569e9d73f33740eada95275da7f30.json file should not contain:
+      """
+      Close window
+      """
+    And the foo-plugin/foo-plugin-de_DE-8344e8c875f309f2086b49f4dbe5271a.json file should not exist
+
+  Scenario: Includes fuzzy translations with --use-fuzzy
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "MIME-Version: 1.0\n"
+      "Content-Type: text/plain; charset=UTF-8\n"
+      "Content-Transfer-Encoding: 8bit\n"
+      "X-Domain: foo-plugin\n"
+      "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+      #: script.js:5
+      msgid "Script"
+      msgstr "Skript"
+
+      #: script.js:10
+      #, fuzzy
+      #| msgid "Close"
+      msgid "Close window"
+      msgstr "Schließen"
+
+      #: fuzzy.js:5
+      #, fuzzy
+      #| msgid "Open"
+      msgid "Open window"
+      msgstr "Öffnen"
+      """
+
+    When I run `wp i18n make-json foo-plugin --use-fuzzy`
+    Then STDOUT should contain:
+      """
+      Success: Created 2 files.
+      """
+    And the return code should be 0
+    And the foo-plugin/foo-plugin-de_DE-9a9569e9d73f33740eada95275da7f30.json file should contain:
+      """
+      "Script":["Skript"]
+      """
+    And the foo-plugin/foo-plugin-de_DE-9a9569e9d73f33740eada95275da7f30.json file should contain:
+      """
+      "Close window":["Schlie\u00dfen"]
+      """
+    And the foo-plugin/foo-plugin-de_DE-8344e8c875f309f2086b49f4dbe5271a.json file should contain:
+      """
+      "Open window":["\u00d6ffnen"]
+      """

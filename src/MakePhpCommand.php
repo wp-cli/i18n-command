@@ -26,6 +26,9 @@ class MakePhpCommand extends WP_CLI_Command {
 	 * [--pretty-print]
 	 * : Pretty-print resulting PHP files.
 	 *
+	 * [--use-fuzzy]
+	 * : Include translations flagged as fuzzy. By default, they are skipped, as msgfmt does.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     # Create PHP files for all PO files in the current directory.
@@ -72,7 +75,8 @@ class MakePhpCommand extends WP_CLI_Command {
 		/** @var array<string, bool|string> $assoc_args_simple */
 		$assoc_args_simple = $assoc_args;
 
-		$pretty_print = Utils\get_flag_value( $assoc_args_simple, 'pretty-print', false );
+		$pretty_print  = Utils\get_flag_value( $assoc_args_simple, 'pretty-print', false );
+		$include_fuzzy = Utils\get_flag_value( $assoc_args_simple, 'use-fuzzy', false );
 
 		$result_count = 0;
 		/** @var DirectoryIterator $file */
@@ -94,7 +98,10 @@ class MakePhpCommand extends WP_CLI_Command {
 			// Remove JS-only strings from PHP files to keep them small.
 			$this->remove_js_only_strings( $translations );
 
-			$options = [ 'prettyPrint' => $pretty_print ];
+			$options = [
+				'prettyPrint'  => $pretty_print,
+				'includeFuzzy' => $include_fuzzy,
+			];
 			if ( ! PhpArrayGenerator::toFile( $translations, $destination_file, $options ) ) {
 				WP_CLI::warning( sprintf( 'Could not create file %s', $destination_file ) );
 				continue;

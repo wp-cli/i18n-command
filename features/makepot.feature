@@ -596,6 +596,59 @@ Feature: Generate a POT file of a WordPress project
       msgid "\\_e"
       """
 
+  @require-php-7.4
+  Scenario: Extract translator comments inside ternary expressions
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin.php file:
+      """
+      <?php
+      /**
+       * Plugin Name: Plugin name
+       */
+
+      $a = $x
+      	/* translators: %s: site name. */
+      	? sprintf( __( 'First %s', 'foo-plugin' ), $n )
+      	/* translators: %s: blog name. */
+      	: sprintf( __( 'Second %s', 'foo-plugin' ), $n );
+
+      $b = $x ? /* translators: %d: number of items. */ sprintf( _n( '%d item', '%d items', $count, 'foo-plugin' ), $count ) : __( 'No items', 'foo-plugin' );
+      """
+
+    When I run `wp i18n make-pot foo-plugin`
+    Then STDOUT should be:
+      """
+      Plugin file detected.
+      Success: POT file successfully generated.
+      """
+    And STDERR should be empty
+    And the foo-plugin/foo-plugin.pot file should contain:
+      """
+      #. translators: %s: site name.
+      #: foo-plugin.php:8
+      #, php-format
+      msgid "First %s"
+      """
+    And the foo-plugin/foo-plugin.pot file should contain:
+      """
+      #. translators: %s: blog name.
+      #: foo-plugin.php:10
+      #, php-format
+      msgid "Second %s"
+      """
+    And the foo-plugin/foo-plugin.pot file should contain:
+      """
+      #. translators: %d: number of items.
+      #: foo-plugin.php:12
+      #, php-format
+      msgid "%d item"
+      """
+    And the foo-plugin/foo-plugin.pot file should contain:
+      """
+      #: foo-plugin.php:12
+      msgid "No items"
+      """
+
   Scenario: Extract translator comments
     Given I run `php -r "echo \"\t\";"`
     And save STDOUT as {TAB}

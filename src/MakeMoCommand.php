@@ -107,6 +107,8 @@ class MakeMoCommand extends WP_CLI_Command {
 			$this->remove_js_only_strings( $translations );
 
 			// Handle fuzzy translations here, as the MoGenerator default differs between gettext/gettext versions.
+			// TODO: Once the minimum gettext/gettext version has MoGenerator::includeFuzzy() (php-gettext/Gettext#317),
+			// remove this and the two helper methods, and call `->includeFuzzy( $include_fuzzy )` on the generator instead.
 			if ( $include_fuzzy ) {
 				$this->unflag_fuzzy_strings( $translations );
 			} else {

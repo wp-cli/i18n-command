@@ -15,8 +15,9 @@ class JedGenerator extends Generator {
 	 * @var array<string, mixed>
 	 */
 	public static $options = [
-		'json'   => 0,
-		'source' => '',
+		'json'         => 0,
+		'source'       => '',
+		'includeFuzzy' => false,
 	];
 
 	/**
@@ -29,7 +30,7 @@ class JedGenerator extends Generator {
 	public static function toString( Translations $translations, array $options = [] ) {
 		$options += static::$options;
 		$domain   = $translations->getDomain() ?: 'messages';
-		$messages = static::buildMessages( $translations );
+		$messages = static::buildMessages( $translations, (bool) $options['includeFuzzy'] );
 
 		$configuration = [
 			'' => [
@@ -56,11 +57,12 @@ class JedGenerator extends Generator {
 	/**
 	 * Generates an array with all translations.
 	 *
-	 * @param Translations $translations Translations instance.
+	 * @param Translations $translations  Translations instance.
+	 * @param bool         $include_fuzzy Whether to include translations flagged as fuzzy, like msgfmt --use-fuzzy.
 	 *
 	 * @return array<string, array<string>>
 	 */
-	public static function buildMessages( Translations $translations ) {
+	public static function buildMessages( Translations $translations, $include_fuzzy = false ) {
 		$plural_forms      = $translations->getHeaders()->getPluralForm();
 		$number_of_plurals = is_array( $plural_forms ) ? (int) $plural_forms[0] - 1 : null;
 		$messages          = [];
@@ -70,6 +72,11 @@ class JedGenerator extends Generator {
 			/** @var Translation $translation */
 
 			if ( $translation->isDisabled() ) {
+				continue;
+			}
+
+			// Like msgfmt, skip fuzzy translations: they are often outdated, e.g. after msgmerge.
+			if ( ! $include_fuzzy && $translation->getFlags()->has( 'fuzzy' ) ) {
 				continue;
 			}
 

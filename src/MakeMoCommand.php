@@ -24,6 +24,9 @@ class MakeMoCommand extends WP_CLI_Command {
 	 * [<destination>]
 	 * : Path to the destination file or directory for the resulting MO files. Defaults to the source directory.
 	 *
+	 * [--use-fuzzy]
+	 * : Include translations flagged as fuzzy. By default, they are skipped, as msgfmt does.
+	 *
 	 * ## EXAMPLES
 	 *
 	 *     # Create MO files for all PO files in the current directory.
@@ -74,6 +77,11 @@ class MakeMoCommand extends WP_CLI_Command {
 			$files = new IteratorIterator( new DirectoryIterator( $source ) );
 		}
 
+		/** @var array<string, bool|string> $assoc_args_simple */
+		$assoc_args_simple = $assoc_args;
+
+		$include_fuzzy = (bool) Utils\get_flag_value( $assoc_args_simple, 'use-fuzzy', false );
+
 		$result_count = 0;
 		/** @var DirectoryIterator $file */
 		foreach ( $files as $file ) {
@@ -98,7 +106,19 @@ class MakeMoCommand extends WP_CLI_Command {
 			// Remove JS-only strings from MO files to keep them small.
 			$this->remove_js_only_strings( $translations );
 
-			if ( ! ( new MoGenerator() )->includeHeaders()->generateFile( $translations, $destination_file ) ) {
+			$generator = ( new MoGenerator() )->includeHeaders();
+
+			if ( $include_fuzzy ) {
+				// Newer gettext/gettext versions skip fuzzy translations unless asked not to.
+				if ( method_exists( $generator, 'includeFuzzy' ) ) {
+					$generator->includeFuzzy();
+				}
+			} else {
+				// Older gettext/gettext versions include fuzzy translations, so remove them here.
+				$this->remove_fuzzy_strings( $translations );
+			}
+
+			if ( ! $generator->generateFile( $translations, $destination_file ) ) {
 				WP_CLI::warning( sprintf( 'Could not create file %s', $destination_file ) );
 				continue;
 			}
@@ -107,5 +127,18 @@ class MakeMoCommand extends WP_CLI_Command {
 		}
 
 		WP_CLI::success( sprintf( 'Created %d %s.', $result_count, Utils\pluralize( 'file', $result_count ) ) );
+	}
+
+	/**
+	 * Removes translations flagged as fuzzy, as msgfmt does.
+	 *
+	 * @param Translations $translations The translations instance to filter.
+	 */
+	protected function remove_fuzzy_strings( Translations $translations ): void {
+		foreach ( $translations->getTranslations() as $translation ) {
+			if ( $translation->getFlags()->has( 'fuzzy' ) ) {
+				$translations->remove( $translation );
+			}
+		}
 	}
 }

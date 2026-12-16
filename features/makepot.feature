@@ -4118,6 +4118,160 @@ Feature: Generate a POT file of a WordPress project
       msgid "Red"
       """
 
+  Scenario: Extract font on/off strings from theme.json and style variations
+    Given an empty foo-theme directory
+    And a foo-theme/style.css file:
+      """
+      /*
+      Theme Name: foo theme
+      */
+      """
+    And a foo-theme/theme.json file:
+      """
+      {
+        "version": "3",
+        "settings": {
+          "typography": {
+            "fontFamilies": [
+              {
+                "name": "DM Sans",
+                "slug": "dm-sans",
+                "fontFamily": "\"DM Sans\", sans-serif",
+                "fontFace": [
+                  {
+                    "fontFamily": "DM Sans",
+                    "src": [ "file:./assets/fonts/dm-sans.woff2" ]
+                  }
+                ]
+              },
+              {
+                "slug": "fira-code",
+                "fontFamily": "\"Fira Code\", monospace",
+                "fontFace": [
+                  {
+                    "fontFamily": "Fira Code",
+                    "src": [ "file:./assets/fonts/fira-code.woff2" ]
+                  }
+                ]
+              },
+              {
+                "name": "System Sans",
+                "slug": "system-sans",
+                "fontFamily": "-apple-system, BlinkMacSystemFont, sans-serif"
+              },
+              {
+                "name": "System Serif",
+                "slug": "system-serif",
+                "fontFamily": "Georgia, serif",
+                "fontFace": []
+              }
+            ]
+          },
+          "blocks": {
+            "core/heading": {
+              "typography": {
+                "fontFamilies": [
+                  {
+                    "name": "Playfair Display",
+                    "slug": "playfair-display",
+                    "fontFamily": "\"Playfair Display\", serif",
+                    "fontFace": [
+                      {
+                        "fontFamily": "Playfair Display",
+                        "src": [ "file:./assets/fonts/playfair.woff2" ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+      """
+    And a foo-theme/styles/editorial.json file:
+      """
+      {
+        "version": "3",
+        "settings": {
+          "typography": {
+            "fontFamilies": [
+              {
+                "name": "DM Sans",
+                "slug": "dm-sans",
+                "fontFamily": "\"DM Sans\", sans-serif",
+                "fontFace": [
+                  {
+                    "fontFamily": "DM Sans",
+                    "src": [ "file:./assets/fonts/dm-sans.woff2" ]
+                  }
+                ]
+              },
+              {
+                "name": "Instrument Serif",
+                "slug": "instrument-serif",
+                "fontFamily": "\"Instrument Serif\", serif",
+                "fontFace": [
+                  {
+                    "fontFamily": "Instrument Serif",
+                    "src": [ "file:./assets/fonts/instrument-serif.woff2" ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+      """
+
+    When I try `wp i18n make-pot foo-theme`
+    Then STDOUT should contain:
+      """
+      Success: POT file successfully generated.
+      """
+    And the foo-theme/foo-theme.pot file should exist
+    And the foo-theme/foo-theme.pot file should contain:
+      """
+      #. translators: If there are characters in your language that are not supported by DM Sans, translate this to 'off'. Do not translate into your own language.
+      #: theme.json
+      #: styles/editorial.json
+      msgctxt "DM Sans font: on or off"
+      msgid "on"
+      msgstr ""
+      """
+    And the foo-theme/foo-theme.pot file should contain:
+      """
+      #. translators: If there are characters in your language that are not supported by fira-code, translate this to 'off'. Do not translate into your own language.
+      #: theme.json
+      msgctxt "fira-code font: on or off"
+      msgid "on"
+      msgstr ""
+      """
+    And the foo-theme/foo-theme.pot file should contain:
+      """
+      #. translators: If there are characters in your language that are not supported by Playfair Display, translate this to 'off'. Do not translate into your own language.
+      #: theme.json
+      msgctxt "Playfair Display font: on or off"
+      msgid "on"
+      msgstr ""
+      """
+    And the foo-theme/foo-theme.pot file should contain:
+      """
+      #. translators: If there are characters in your language that are not supported by Instrument Serif, translate this to 'off'. Do not translate into your own language.
+      #: styles/editorial.json
+      msgctxt "Instrument Serif font: on or off"
+      msgid "on"
+      msgstr ""
+      """
+    And the foo-theme/foo-theme.pot file should not contain:
+      """
+      msgctxt "System Sans font: on or off"
+      """
+    And the foo-theme/foo-theme.pot file should not contain:
+      """
+      msgctxt "System Serif font: on or off"
+      """
+
   Scenario: Extract strings from the patterns directory
     Given an empty foo-theme/patterns directory
     And a foo-theme/patterns/my-pattern.php file:

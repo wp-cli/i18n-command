@@ -749,7 +749,7 @@ class MakePotCommand extends WP_CLI_Command {
 			}
 
 			if ( ! $this->skip_theme_json ) {
-				JsonSchemaExtractor::fromDirectory(
+				ThemeJsonExtractor::fromDirectory(
 					$this->source,
 					$translations,
 					[
@@ -767,7 +767,7 @@ class MakePotCommand extends WP_CLI_Command {
 				// Themes can have style variations in the top-level "styles" folder.
 				// They're like theme.json but can have any name.
 				if ( $is_theme ) {
-					JsonSchemaExtractor::fromDirectory(
+					ThemeJsonExtractor::fromDirectory(
 						$this->source,
 						$translations,
 						[

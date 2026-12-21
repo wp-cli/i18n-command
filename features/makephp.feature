@@ -534,3 +534,103 @@ Feature: Generate PHP files from PO files
       '%d item' => '%d Eintrag',
       """
 
+
+  Scenario: Excludes fuzzy translations
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+      "X-Domain: foo-plugin\n"
+
+      #: foo-plugin.php:10
+      msgid "Save"
+      msgstr "Speichern"
+
+      #: foo-plugin.php:20
+      #, fuzzy
+      #| msgid "Delete"
+      msgid "Delete forever"
+      msgstr "Löschen"
+
+      #: foo-plugin.php:30
+      #, php-format, fuzzy
+      #| msgid "%d file"
+      #| msgid_plural "%d files"
+      msgid "%d old file"
+      msgid_plural "%d old files"
+      msgstr[0] "%d Datei"
+      msgstr[1] "%d Dateien"
+      """
+
+    When I run `wp i18n make-php foo-plugin`
+    Then STDOUT should contain:
+      """
+      Success: Created 1 file.
+      """
+    And the return code should be 0
+    And the foo-plugin/foo-plugin-de_DE.l10n.php file should contain:
+      """
+      'Save'=>'Speichern'
+      """
+    And the foo-plugin/foo-plugin-de_DE.l10n.php file should not contain:
+      """
+      Delete forever
+      """
+    And the foo-plugin/foo-plugin-de_DE.l10n.php file should not contain:
+      """
+      old file
+      """
+
+  Scenario: Includes fuzzy translations with --use-fuzzy
+    Given an empty foo-plugin directory
+    And a foo-plugin/foo-plugin-de_DE.po file:
+      """
+      msgid ""
+      msgstr ""
+      "Project-Id-Version: Foo Plugin\n"
+      "Language: de_DE\n"
+      "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+      "X-Domain: foo-plugin\n"
+
+      #: foo-plugin.php:10
+      msgid "Save"
+      msgstr "Speichern"
+
+      #: foo-plugin.php:20
+      #, fuzzy
+      #| msgid "Delete"
+      msgid "Delete forever"
+      msgstr "Löschen"
+
+      #: foo-plugin.php:30
+      #, php-format, fuzzy
+      #| msgid "%d file"
+      #| msgid_plural "%d files"
+      msgid "%d old file"
+      msgid_plural "%d old files"
+      msgstr[0] "%d Datei"
+      msgstr[1] "%d Dateien"
+      """
+
+    When I run `wp i18n make-php foo-plugin --use-fuzzy`
+    Then STDOUT should contain:
+      """
+      Success: Created 1 file.
+      """
+    And the return code should be 0
+    And the foo-plugin/foo-plugin-de_DE.l10n.php file should contain:
+      """
+      'Save'=>'Speichern'
+      """
+    And the foo-plugin/foo-plugin-de_DE.l10n.php file should contain:
+      """
+      'Delete forever'=>'Löschen'
+      """
+    And the foo-plugin/foo-plugin-de_DE.l10n.php file should contain:
+      """
+      '%d old file'=>'%d Datei' . "\0" . '%d Dateien'
+      """

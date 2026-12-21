@@ -225,7 +225,7 @@ if the source directory is detected as either a plugin or theme.
 Extract JavaScript strings from PO files and add them to individual JSON files.
 
 ~~~
-wp i18n make-json <source> [<destination>] [--domain=<domain>] [--extensions=<extensions>] [--pretty-print] [--use-map=<paths_or_maps>]
+wp i18n make-json <source> [<destination>] [--domain=<domain>] [--extensions=<extensions>] [--pretty-print] [--use-map=<paths_or_maps>] [--use-fuzzy]
 ~~~
 
 For JavaScript internationalization purposes, WordPress requires translations to be split up into
@@ -255,6 +255,9 @@ about WordPress JavaScript internationalization.
 		Whether to use a mapping file for the strings, as a JSON value, array to specify multiple.
 		Each element can either be a string (file path) or object (map).
 
+	[--use-fuzzy]
+		Include translations flagged as fuzzy. By default, they are skipped, as msgfmt does.
+
 **EXAMPLES**
 
     # Create JSON files for all PO files in the languages directory
@@ -279,7 +282,7 @@ about WordPress JavaScript internationalization.
 Create MO files from PO files.
 
 ~~~
-wp i18n make-mo <source> [<destination>]
+wp i18n make-mo <source> [<destination>] [--use-fuzzy]
 ~~~
 
 **OPTIONS**
@@ -289,6 +292,9 @@ wp i18n make-mo <source> [<destination>]
 
 	[<destination>]
 		Path to the destination file or directory for the resulting MO files. Defaults to the source directory.
+
+	[--use-fuzzy]
+		Include translations flagged as fuzzy. By default, they are skipped, as msgfmt does.
 
 **EXAMPLES**
 
@@ -308,7 +314,7 @@ wp i18n make-mo <source> [<destination>]
 Create PHP files from PO files.
 
 ~~~
-wp i18n make-php <source> [<destination>] [--pretty-print]
+wp i18n make-php <source> [<destination>] [--pretty-print] [--use-fuzzy]
 ~~~
 
 **OPTIONS**
@@ -321,6 +327,9 @@ wp i18n make-php <source> [<destination>] [--pretty-print]
 
 	[--pretty-print]
 		Pretty-print resulting PHP files.
+
+	[--use-fuzzy]
+		Include translations flagged as fuzzy. By default, they are skipped, as msgfmt does.
 
 **EXAMPLES**
 

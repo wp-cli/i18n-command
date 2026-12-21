@@ -30,8 +30,9 @@ class PhpFunctionsScanner extends GettextPhpFunctionsScanner {
 		$visitor = $this->createNodeVisitor( $filename );
 
 		// Lets the visitor find comments that are not attached to any node,
-		// like the ones in front of a ternary operator (requires nikic/php-parser 5).
-		if ( method_exists( $visitor, 'setTokens' ) && method_exists( $this->parser, 'getTokens' ) ) {
+		// like the ones in front of a ternary operator. The parser created by
+		// gettext/php-scanner has getTokens() with both nikic/php-parser 4 and 5.
+		if ( method_exists( $this->parser, 'getTokens' ) ) {
 			$visitor->setTokens( $this->parser->getTokens() );
 		}
 

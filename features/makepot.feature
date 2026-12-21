@@ -596,7 +596,6 @@ Feature: Generate a POT file of a WordPress project
       msgid "\\_e"
       """
 
-  @require-php-7.4
   Scenario: Extract translator comments inside ternary expressions
     Given an empty foo-plugin directory
     And a foo-plugin/foo-plugin.php file:

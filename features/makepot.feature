@@ -647,6 +647,12 @@ Feature: Generate a POT file of a WordPress project
       #: foo-plugin.php:12
       msgid "No items"
       """
+    And the foo-plugin/foo-plugin.pot file should not contain:
+      """
+      #. translators: %d: number of items.
+      #: foo-plugin.php:12
+      msgid "No items"
+      """
 
   Scenario: Extract translator comments
     Given I run `php -r "echo \"\t\";"`

@@ -641,6 +641,7 @@ Feature: Generate a POT file of a WordPress project
       #: foo-plugin.php:12
       #, php-format
       msgid "%d item"
+      msgid_plural "%d items"
       """
     And the foo-plugin/foo-plugin.pot file should contain:
       """

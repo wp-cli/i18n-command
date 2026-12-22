@@ -110,7 +110,7 @@ class IterableCodeExtractorTest extends TestCase {
 
 	public function test_can_exclude_by_wildcard(): void {
 		$result = TestIterableCodeExtractor::getFilesFromDirectory( self::$base, [], [ '*' ], [ 'php', 'js' ] );
-		$this->assertEmpty( $result );
+		$this->assertSame( [], $result );
 	}
 
 	public function test_can_exclude_files(): void {

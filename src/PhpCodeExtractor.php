@@ -105,11 +105,9 @@ final class PhpCodeExtractor {
 		$scanner = new PhpFunctionsScanner( array_keys( $functions ) );
 
 		foreach ( $scanner->scan( $text, $file ) as $function ) {
-			$args     = $function->getArguments();
-			$original = null;
-			$domain   = null;
-			$context  = null;
-			$plural   = null;
+			$args    = $function->getArguments();
+			$context = null;
+			$plural  = null;
 
 			switch ( $functions[ $function->getName() ] ) {
 				case 'text_domain':

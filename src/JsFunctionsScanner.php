@@ -191,11 +191,11 @@ final class JsFunctionsScanner {
 						break;
 
 					case 'single_plural_number_domain':
-						list( $original, $plural, $number, $domain ) = array_pad( $args, 4, null );
+						list( $original, $plural, , $domain ) = array_pad( $args, 4, null );
 						break;
 
 					case 'single_plural_number_context_domain':
-						list( $original, $plural, $number, $context, $domain ) = array_pad( $args, 5, null );
+						list( $original, $plural, , $context, $domain ) = array_pad( $args, 5, null );
 						break;
 				}
 

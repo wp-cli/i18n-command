@@ -393,7 +393,7 @@ class MakePotCommand extends WP_CLI_Command {
 				$domain_path = $this->unslashit( Path::normalize( (string) $domain_path_val ) );
 
 				if ( preg_match( '#(?:^|/)\.\.(?:/|$)#', $domain_path ) || Path::is_absolute( $domain_path ) || Path::is_stream( $domain_path ) ) {
-					WP_CLI::error( sprintf( 'Invalid Domain Path value: %s', $domain_path_val ) );
+					WP_CLI::error( sprintf( 'Invalid Domain Path value: %s', (string) $domain_path_val ) );
 				}
 
 				if ( ! empty( $domain_path ) ) {

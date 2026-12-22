@@ -264,9 +264,8 @@ final class JsFunctionsScanner {
 		/**
 		 * Traverse through JS code contained within eval() to find and extract gettext functions.
 		 */
-		$scanner = $this;
 		$traverser->addFunction(
-			function ( $node ) use ( &$translations, $options, $scanner ) {
+			function ( $node ) use ( &$translations, $options ) {
 				/** @var Node\CallExpression $node */
 				if ( 'CallExpression' !== $node->getType() ) {
 					return;
@@ -294,7 +293,7 @@ final class JsFunctionsScanner {
 				// Override the line location to be that of the eval().
 				$options['line'] = $node->getLocation()->getStart()->getLine();
 
-				$class = get_class( $scanner );
+				$class = get_class( $this );
 				$evals = new $class( $eval_contents );
 
 				$extract_comments = $options['extractComments'] ?? '';

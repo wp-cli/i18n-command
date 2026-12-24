@@ -1,0 +1,40 @@
+# Opts this package into the static analysis of the PHP blocks in its feature files.
+#
+# The defaults in `wp-cli/wp-cli-tests` (`phpstan/feature-files.neon`) are applied
+# first, so this file only needs to hold package-specific overrides.
+
+parameters:
+	ignoreErrors:
+		# Audit and make-pot fixtures are statically parsed for translatable strings
+		# rather than executed, so dummy variables used in placeholder/plural calls
+		# are intentionally undefined (defining them would shift asserted line numbers).
+		-
+			identifier: variable.undefined
+			paths:
+				- '*/audit.feature_L*.php'
+				- '*/makepot.feature_L*.php'
+
+		# makepot.feature tests extraction of esc_xml__(), esc_xml_e(), and esc_xml_x()
+		# (supported by PhpCodeExtractor, though not in WordPress core stubs) and verifies
+		# that an intentionally nonexistent __unsupported_func() call is ignored.
+		-
+			identifier: function.notFound
+			message: '#^Function (esc_xml(__|_e|_x)|__unsupported_func) not found\.$#'
+			path: '*/makepot.feature_L*.php'
+
+		# makepot.feature intentionally tests extraction of deprecated WordPress i18n functions.
+		-
+			identifier: function.deprecated
+			message: '#^Call to deprecated function (_c|_nc|__ngettext|__ngettext_noop)\(\):#'
+			path: '*/makepot.feature_L*.php'
+
+		# makepot.feature intentionally invokes PHP's gettext alias _() as a standalone
+		# statement and with a text-domain second argument to test compat extraction.
+		-
+			identifier: function.resultUnused
+			message: '#^Call to function _\(\) on a separate line has no effect\.$#'
+			path: '*/makepot.feature_L*.php'
+		-
+			identifier: arguments.count
+			message: '#^Function _ invoked with 2 parameters, 1 required\.$#'
+			path: '*/makepot.feature_L*.php'

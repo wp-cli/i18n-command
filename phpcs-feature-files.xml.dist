@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<ruleset name="WP-CLI-i18n-Feature-Files">
+	<description>Custom ruleset for PHP blocks in WP-CLI i18n-command Behat feature files</description>
+
+	<!-- Warnings are advisory, and the fixer must not rewrite a feature file
+		 over something the check does not report. -->
+	<arg name="warning-severity" value="0"/>
+
+	<!-- Blade template fixtures (*.blade.php) are extracted as *_NOPHP.php because
+		 they match *.php without opening with <?php; they are not valid PHP. -->
+	<exclude-pattern>*_NOPHP\.php$</exclude-pattern>
+
+	<rule ref="WP_CLI_CS_Feature_Files">
+		<!-- Feature fixtures intentionally contain invalid or non-standard i18n calls
+			 (missing translator comments, unordered/missing placeholders, empty strings,
+			 single-underscore _()) to test `wp i18n make-pot` and `wp i18n audit`. -->
+		<exclude name="WordPress.WP.I18n"/>
+
+		<!-- Fixtures intentionally test extraction of deprecated WordPress i18n
+			 functions (_c, _nc, __ngettext, __ngettext_noop). -->
+		<exclude name="WordPress.WP.DeprecatedFunctions._cFound"/>
+		<exclude name="WordPress.WP.DeprecatedFunctions._ncFound"/>
+		<exclude name="WordPress.WP.DeprecatedFunctions.__ngettextFound"/>
+		<exclude name="WordPress.WP.DeprecatedFunctions.__ngettext_noopFound"/>
+	</rule>
+
+</ruleset>

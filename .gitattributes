@@ -7,7 +7,9 @@
 /AGENTS.md export-ignore
 /behat.yml export-ignore
 /features export-ignore
+/phpcs-feature-files.xml.dist export-ignore
 /phpcs.xml.dist export-ignore
+/phpstan-feature-files.neon.dist export-ignore
 /phpstan.neon.dist export-ignore
 /phpunit.xml.dist export-ignore
 /tests export-ignore

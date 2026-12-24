@@ -606,10 +606,10 @@ Feature: Generate a POT file of a WordPress project
        */
 
       $a = $x
-      	/* translators: %s: site name. */
-      	? sprintf( __( 'First %s', 'foo-plugin' ), $n )
-      	/* translators: %s: blog name. */
-      	: sprintf( __( 'Second %s', 'foo-plugin' ), $n );
+          /* translators: %s: site name. */
+          ? sprintf( __( 'First %s', 'foo-plugin' ), $n )
+          /* translators: %s: blog name. */
+          : sprintf( __( 'Second %s', 'foo-plugin' ), $n );
 
       $b = $x ? /* translators: %d: number of items. */ sprintf( _n( '%d item', '%d items', $count, 'foo-plugin' ), $count ) : __( 'No items', 'foo-plugin' );
       """
@@ -1007,7 +1007,7 @@ Feature: Generate a POT file of a WordPress project
        */
 
       sprintf(
-          __( 'Hello %s %s', 'foo-plugin' ), // phpcs:ignore WordPress.WP.I18n.UnorderedPlaceholdersText -- Unordered on purpose, this is what make-pot is expected to warn about.
+          __( 'Hello %s %s', 'foo-plugin' ),
           $a_variable,
           $another_variable
       );
